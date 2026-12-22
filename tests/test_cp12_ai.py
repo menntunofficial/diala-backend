@@ -6,6 +6,7 @@ import json
 import subprocess
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select, text, update
@@ -71,7 +72,7 @@ def _audio(seconds=60, channels=1) -> bytes:
     return out.stdout
 
 
-async def _call(tid, uid, duration=90, plan_lead_phone="+919876500001", channels=1):
+async def _call(tid, uid, duration=90, plan_lead_phone="+919876500001", channels=1, started_at=None):
     key = f"t/{tid}/rec/2026/12/17/{uid}/{uuid.uuid4()}.m4a"
     await s3_storage.put_bytes("recordings", key, _audio(5, channels), "audio/mp4")
     async with admin_session() as db:
@@ -82,7 +83,7 @@ async def _call(tid, uid, duration=90, plan_lead_phone="+919876500001", channels
         await db.flush()
         c = Call(id=uuid.uuid4(), tenant_id=tid, channel=Channel.sim, user_id=uid, device_id=dev.id,
                  device_call_id=uuid.uuid4().hex, customer_phone=plan_lead_phone, direction=Direction.outgoing,
-                 started_at=datetime.now(UTC) - timedelta(minutes=30), duration_seconds=duration,
+                 started_at=started_at or datetime.now(UTC) - timedelta(minutes=30), duration_seconds=duration,
                  recording_status=RecordingStatus.uploaded, recording_s3_key=key, recording_seconds=duration,
                  recording_uploaded_at=datetime.now(UTC), ai_status=AIStatus.queued, lead_id=lead.id)
         db.add(c)
@@ -235,9 +236,13 @@ async def test_listen_list_coaching_and_insights(client, org, ai_on, monkeypatch
                                                "one_thing_to_try": "Ask for visit"})])
     monkeypatch.setattr(gemini_client, "generate_json", fake)
     from app.services.ai_pipeline import analyse_call
+    # Today's listen list covers yesterday up to noon today: keep the calls inside that window whatever
+    # time of day the test runs.
+    eleven = datetime.now(ZoneInfo("Asia/Kolkata")).replace(hour=11, minute=0, second=0, microsecond=0)
+    called_at = min(datetime.now(UTC) - timedelta(minutes=30), eleven.astimezone(UTC))
     for i in range(3):
         cid, _ = await _call(org["tenant_id"], org["t1"]["id"], duration=60 + i * 30,
-                             plan_lead_phone=f"+91987650010{i}")
+                             plan_lead_phone=f"+91987650010{i}", started_at=called_at)
         await analyse_call(org["tenant_id"], cid)
     from app.services.coaching import build_listen_lists, weekly_coaching
     from app.utils.time import local_today
