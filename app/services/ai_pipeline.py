@@ -5,8 +5,10 @@ Flow: S3 recording -> ffmpeg (16 kHz, silence trimmed) -> Gemini with the
 tenant's summary language, project names (for spelling) and a speaker hint ->
 Pydantic validation (one retry on invalid JSON, then ``failed``) -> call
 fields, ``call_ai_results`` (tokens + INR cost), lead hot flag, after-call
-pre-fill (poll + WebSocket). Calls of 5+ minutes, hot leads and
-low-confidence results are re-run with the deeper model. The customer's name
+pre-fill (poll + WebSocket). Only low-confidence results and calls a
+manager asks to re-check are re-run with the deeper (pricier) model; long
+calls and hot leads are not re-run automatically, to keep AI cost per seat
+well inside the plan price. The customer's name
 and number are never sent.
 """
 from __future__ import annotations
@@ -36,7 +38,6 @@ from app.services.audio import prepare
 from app.utils.time import utcnow
 
 log = logging.getLogger("diala.ai")
-DEEP_MIN_SECONDS = 300
 LANG_NAMES = {"hi": "Hindi in Devanagari script", "hinglish": "Hinglish (Hindi and English mixed) in Roman script",
               "en": "English"}
 
@@ -264,8 +265,7 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
             lead = await db.get(Lead, call.lead_id)
             if lead is not None and lead.status not in ("Booked", "Lost", "Junk"):
                 lead.hot_flag = True
-        needs_deep = (not deep) and (duration >= DEEP_MIN_SECONDS or analysis.hot_lead or call.low_confidence
-                                     or call.deep_requested)
+        needs_deep = (not deep) and (call.low_confidence or call.deep_requested)
         if needs_deep:
             call.ai_status = AIStatus.queued
     await safe(get_redis().publish(lkey("ws", "user", user_id), json.dumps(
