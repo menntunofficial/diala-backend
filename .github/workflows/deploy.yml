@@ -176,7 +176,7 @@ jobs:
               --load-balancers "targetGroupArn=${TARGET_GROUP_ARN},containerName=api,containerPort=8000" \
               --health-check-grace-period-seconds 60 \
               --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
-              --no-enable-execute-command --propagate-tags SERVICE > /dev/null
+              --propagate-tags SERVICE > /dev/null
           else
             echo "Updating service $ECS_SERVICE"
             aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
