@@ -1,0 +1,210 @@
+# Diala API: test -> build & push to ECR -> register task definition -> migrate (one-off Fargate task)
+# -> create or update the ECS service behind the existing ALB target group.
+#
+# Secrets (repository secrets): AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY of the least-privilege deploy user.
+# Everything else is a non-secret value from the CloudFormation stack Outputs, stored as repository
+# *variables* (Settings > Secrets and variables > Actions > Variables). See docs/DEPLOY_AWS.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'diala-api' }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'diala-cluster' }}
+  ECS_SERVICE: ${{ vars.ECS_SERVICE || 'diala-api' }}
+  TASK_FAMILY: ${{ vars.TASK_FAMILY || 'diala-api' }}
+  DESIRED_COUNT: ${{ vars.DESIRED_COUNT || '2' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: diala_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: System packages (ffmpeg, WeasyPrint runtime, Devanagari fonts)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libpango-1.0-0 libpangoft2-1.0-0 \
+            libharfbuzz0b libharfbuzz-subset0 fonts-noto-core postgresql-client
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m pytest tests/ -q -o addopts=""
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    env:
+      APP_VERSION: ${{ github.sha }}
+      TASK_EXECUTION_ROLE_ARN: ${{ vars.TASK_EXECUTION_ROLE_ARN }}
+      TASK_ROLE_ARN: ${{ vars.TASK_ROLE_ARN }}
+      LOG_GROUP: ${{ vars.LOG_GROUP || '/ecs/diala-api' }}
+      SUBNETS: ${{ vars.PUBLIC_SUBNET_IDS }}
+      SECURITY_GROUP: ${{ vars.APP_SECURITY_GROUP_ID }}
+      TARGET_GROUP_ARN: ${{ vars.TARGET_GROUP_ARN }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      DB_HOST: ${{ vars.DB_HOST }}
+      DB_PORT: ${{ vars.DB_PORT || '5432' }}
+      DB_NAME: ${{ vars.DB_NAME || 'diala' }}
+      REDIS_HOST: ${{ vars.REDIS_HOST }}
+      REDIS_PORT: ${{ vars.REDIS_PORT || '6379' }}
+      S3_BUCKET_RECORDINGS: ${{ vars.S3_BUCKET_RECORDINGS }}
+      S3_BUCKET_MEDIA: ${{ vars.S3_BUCKET_MEDIA }}
+      S3_BUCKET_EXPORTS: ${{ vars.S3_BUCKET_EXPORTS }}
+      S3_BUCKET_RELEASES: ${{ vars.S3_BUCKET_RELEASES }}
+      SNS_TOPIC_ERRORS: ${{ vars.SNS_TOPIC_ERRORS }}
+      SNS_TOPIC_BILLING: ${{ vars.SNS_TOPIC_BILLING }}
+      SNS_TOPIC_TENANTS: ${{ vars.SNS_TOPIC_TENANTS }}
+      SNS_TOPIC_DEVICES: ${{ vars.SNS_TOPIC_DEVICES }}
+      SNS_TOPIC_DAILY_DIGEST: ${{ vars.SNS_TOPIC_DAILY_DIGEST }}
+      DB_SECRET_ARN: ${{ vars.DB_SECRET_ARN }}
+      REDIS_SECRET_ARN: ${{ vars.REDIS_SECRET_ARN }}
+      JWT_SECRET_ARN: ${{ vars.JWT_SECRET_ARN }}
+      ENCRYPTION_SECRET_ARN: ${{ vars.ENCRYPTION_SECRET_ARN }}
+      APP_CONFIG_SECRET_ARN: ${{ vars.APP_CONFIG_SECRET_ARN }}
+      CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+      DASHBOARD_BASE_URL: ${{ vars.DASHBOARD_BASE_URL }}
+      MIN_ANDROID_APP_VERSION: ${{ vars.MIN_ANDROID_APP_VERSION || '1' }}
+      TASK_CPU: ${{ vars.TASK_CPU || '512' }}
+      TASK_MEMORY: ${{ vars.TASK_MEMORY || '1024' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required stack values
+        run: |
+          missing=""
+          for v in TASK_EXECUTION_ROLE_ARN TASK_ROLE_ARN SUBNETS SECURITY_GROUP TARGET_GROUP_ARN API_BASE_URL \
+                   DB_HOST REDIS_HOST S3_BUCKET_RECORDINGS S3_BUCKET_MEDIA S3_BUCKET_EXPORTS S3_BUCKET_RELEASES \
+                   DB_SECRET_ARN REDIS_SECRET_ARN JWT_SECRET_ARN ENCRYPTION_SECRET_ARN APP_CONFIG_SECRET_ARN; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository variables:$missing"
+            echo "Copy them from the CloudFormation stack Outputs (Settings > Secrets and variables > Actions > Variables)."
+            echo "API_BASE_URL / TARGET_GROUP_ARN outputs appear only after EnableLoadBalancer=true. See docs/DEPLOY_AWS.md."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image (tag = git SHA)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
+          docker build --pull -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Register task definition
+        run: |
+          python scripts/render_task_def.py > taskdef.json
+          TASK_DEF_ARN=$(aws ecs register-task-definition --cli-input-json file://taskdef.json \
+                          --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "TASK_DEF_ARN=$TASK_DEF_ARN" >> "$GITHUB_ENV"
+          echo "Registered $TASK_DEF_ARN"
+
+      - name: Run database migrations (one-off Fargate task)
+        run: |
+          NET="awsvpcConfiguration={subnets=[${SUBNETS}],securityGroups=[${SECURITY_GROUP}],assignPublicIp=ENABLED}"
+          TASK_ARN=$(aws ecs run-task --cluster "$ECS_CLUSTER" --launch-type FARGATE \
+            --task-definition "$TASK_DEF_ARN" --network-configuration "$NET" --started-by "gha-migrate-${GITHUB_SHA::7}" \
+            --overrides '{"containerOverrides":[{"name":"api","command":["python","-m","app.cli.migrate"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Migration task: $TASK_ARN"
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN"
+          CODE=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN" \
+                   --query 'tasks[0].containers[0].exitCode' --output text)
+          REASON=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN" \
+                   --query 'tasks[0].stoppedReason' --output text)
+          echo "Migration exit code: $CODE ($REASON)"
+          if [ "$CODE" != "0" ]; then
+            echo "::error::Migration failed; the running service was not changed. Check CloudWatch log group $LOG_GROUP (stream prefix api)."
+            exit 1
+          fi
+
+      - name: Create or update the ECS service
+        run: |
+          STATUS=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+                     --query 'services[0].status' --output text 2>/dev/null || echo "MISSING")
+          if [ "$STATUS" != "ACTIVE" ]; then
+            echo "Creating service $ECS_SERVICE"
+            aws ecs create-service --cluster "$ECS_CLUSTER" --service-name "$ECS_SERVICE" \
+              --task-definition "$TASK_DEF_ARN" --desired-count "$DESIRED_COUNT" --launch-type FARGATE \
+              --network-configuration "awsvpcConfiguration={subnets=[${SUBNETS}],securityGroups=[${SECURITY_GROUP}],assignPublicIp=ENABLED}" \
+              --load-balancers "targetGroupArn=${TARGET_GROUP_ARN},containerName=api,containerPort=8000" \
+              --health-check-grace-period-seconds 60 \
+              --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
+              --enable-execute-command false --propagate-tags SERVICE > /dev/null
+          else
+            echo "Updating service $ECS_SERVICE"
+            aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+              --task-definition "$TASK_DEF_ARN" \
+              --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
+              > /dev/null
+          fi
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          echo "Service stable on $TASK_DEF_ARN"
+
+      - name: Auto-scaling 2-10 tasks on CPU (needs application-autoscaling permissions)
+        continue-on-error: true
+        run: |
+          RID="service/${ECS_CLUSTER}/${ECS_SERVICE}"
+          if aws application-autoscaling register-scalable-target --service-namespace ecs \
+               --scalable-dimension ecs:service:DesiredCount --resource-id "$RID" --min-capacity 2 --max-capacity 10; then
+            aws application-autoscaling put-scaling-policy --service-namespace ecs \
+              --scalable-dimension ecs:service:DesiredCount --resource-id "$RID" --policy-name diala-cpu-60 \
+              --policy-type TargetTrackingScaling --target-tracking-scaling-policy-configuration \
+              '{"TargetValue":60.0,"PredefinedMetricSpecification":{"PredefinedMetricType":"ECSServiceAverageCPUUtilization"},"ScaleOutCooldown":60,"ScaleInCooldown":300}'
+          else
+            echo "::warning::The deploy user cannot manage auto-scaling. Run the two commands in docs/DEPLOY_AWS.md (section Scaling) once as an admin."
+          fi
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${API_BASE_URL%/}/healthz" > /dev/null; then echo "healthz OK"; exit 0; fi
+            sleep 6
+          done
+          echo "::warning::/healthz not reachable from the runner (HTTPS listener/certificate may not be set up yet)."

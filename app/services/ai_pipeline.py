@@ -1,0 +1,280 @@
+"""Diala AI call analysis: one Gemini call per recording returns the
+transcript and the analysis together as strict JSON.
+
+Flow: S3 recording -> ffmpeg (16 kHz, silence trimmed) -> Gemini with the
+tenant's summary language, project names (for spelling) and a speaker hint ->
+Pydantic validation (one retry on invalid JSON, then ``failed``) -> call
+fields, ``call_ai_results`` (tokens + INR cost), lead hot flag, after-call
+pre-fill (poll + WebSocket). Calls of 5+ minutes, hot leads and
+low-confidence results are re-run with the deeper model. The customer's name
+and number are never sent.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import tempfile
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy import select
+
+from app.bootstrap import s3_storage
+from app.database import tenant_session
+from app.enums import AIStatus, Direction, RecordingStatus, TranscriptStatus
+from app.integrations import gemini_client
+from app.models_calls import Call, CallAIResult
+from app.models_leads import Lead, Project
+from app.models_tenancy import Tenant
+from app.redis_client import get_redis, lkey, safe
+from app.services.ai_config import get_config
+from app.services.audio import prepare
+from app.utils.time import utcnow
+
+log = logging.getLogger("diala.ai")
+DEEP_MIN_SECONDS = 300
+LANG_NAMES = {"hi": "Hindi in Devanagari script", "hinglish": "Hinglish (Hindi and English mixed) in Roman script",
+              "en": "English"}
+
+
+class Turn(BaseModel):
+    speaker: Literal["Telecaller", "Customer"]
+    start_seconds: float = Field(ge=0)
+    text: str
+
+
+class ScriptChecklist(BaseModel):
+    project_mentioned: bool
+    price_discussed: bool
+    site_visit_asked: bool
+    next_step_agreed: bool
+
+
+class CallAnalysis(BaseModel):
+    transcript: list[Turn]
+    summary: str = Field(description="2-4 lines in the tenant summary language")
+    customer_intent: str
+    sentiment: Literal["positive", "neutral", "negative"]
+    temperature_suggested: Literal["hot", "warm", "cold"]
+    objections: list[str]
+    next_step: str
+    suggested_result_tag: str
+    suggested_followup_at: str | None = Field(None, description="ISO 8601 or null")
+    script_checklist: ScriptChecklist
+    script_score: int = Field(ge=0, le=100)
+    hot_lead: bool
+    recording_consent_line_said: bool
+    budget_mentioned: str | None = None
+    bhk_mentioned: str | None = None
+    location_mentioned: str | None = None
+    site_visit_requested_at: str | None = Field(None, description="ISO 8601 or null")
+    confidence: float = Field(ge=0, le=1)
+    low_confidence: bool
+    unclear_segments: list[str]
+
+
+INSTRUCTION = """You are Diala, an assistant that reviews Indian real-estate sales phone calls between a \
+telecaller and a customer. Speakers often mix Hindi and English in one sentence.
+Rules:
+- Transcribe exactly what is said. Hindi words in Devanagari or Roman exactly as spoken, English in Roman.
+- Label every turn "Telecaller" or "Customer". {speaker_rule}
+- Never invent facts. Keep numbers, money (lakh, crore), BHK, project names, dates and times exactly as spoken.
+- If something is unclear, list it in unclear_segments instead of guessing.
+- Write the summary (2-4 lines), customer_intent, objections and next_step in {language}.
+- script_checklist: project_mentioned, price_discussed, site_visit_asked, next_step_agreed (true/false);
+  script_score 0-100 for how well the telecaller followed a good sales call.
+- suggested_result_tag: one of {result_tags}.
+- hot_lead true only if the customer shows clear buying intent soon.
+- recording_consent_line_said: true if the telecaller said a line like "{consent_line}".
+- Dates/times as ISO 8601 with +05:30 offset unless the call says otherwise; null when not discussed.
+- confidence 0-1 for the overall transcript quality; low_confidence true when below 0.7.
+Return only JSON matching the schema."""
+
+RESULT_TAGS = ["Connected", "Not answered", "Busy", "Switched off", "Wrong number", "Callback requested",
+               "Short call"]
+
+
+def build_prompt(*, direction: str, channels: int, language: str, projects: list[str], duration: int,
+                 consent_line: str | None = None) -> tuple[str, str]:
+    if channels >= 2:
+        speaker_rule = "The audio is stereo: the left channel is the telecaller's phone, the right channel the customer."
+    elif direction == "outgoing":
+        speaker_rule = "Mono audio. The telecaller placed this call; decide the speaker of each turn from content."
+    else:
+        speaker_rule = "Mono audio. The customer called the telecaller; decide the speaker of each turn from content."
+    from app.services.tenant_settings import DEFAULT_SETTINGS
+    instruction = INSTRUCTION.format(speaker_rule=speaker_rule, language=LANG_NAMES.get(language, "English"),
+                                     result_tags=", ".join(RESULT_TAGS),
+                                     consent_line=consent_line or DEFAULT_SETTINGS["recording_consent_line"])
+    context = {"call_direction": direction, "duration_seconds": duration, "summary_language": language,
+               "project_names_for_spelling": projects[:50], "channel_layout": "stereo" if channels >= 2 else "mono"}
+    return instruction, "Context: " + json.dumps(context, ensure_ascii=False)
+
+
+def parse_result(text: str) -> CallAnalysis:
+    raw = text.strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+        raw = raw[raw.find("{"):]
+    return CallAnalysis.model_validate_json(raw)
+
+
+def _iso(v: str | None) -> str | None:
+    if not v:
+        return None
+    try:
+        return datetime.fromisoformat(v.replace("Z", "+00:00")).isoformat()
+    except ValueError:
+        return None
+
+
+def suggestion_from(a: CallAnalysis) -> dict[str, Any]:
+    from app.routes.webhooks import parse_inr
+    status = None
+    if a.site_visit_requested_at:
+        status = "Site visit scheduled"
+    elif a.hot_lead or a.temperature_suggested == "hot":
+        status = "Interested"
+    fields: dict[str, Any] = {}
+    if a.budget_mentioned:
+        bmin, bmax = parse_inr(a.budget_mentioned)
+        if bmax is not None:
+            fields["budget_max"] = float(bmax)
+        if bmin is not None:
+            fields["budget_min"] = float(bmin)
+        fields["budget_text"] = a.budget_mentioned
+    if a.bhk_mentioned:
+        fields["bhk"] = a.bhk_mentioned
+    if a.location_mentioned:
+        fields["location_pref"] = a.location_mentioned
+    return {"summary": a.summary, "customer_intent": a.customer_intent, "sentiment": a.sentiment,
+            "suggested_result_tag": a.suggested_result_tag if a.suggested_result_tag in RESULT_TAGS else None,
+            "status": status, "temperature": a.temperature_suggested,
+            "next_followup_at": _iso(a.site_visit_requested_at) or _iso(a.suggested_followup_at),
+            "site_visit_requested_at": _iso(a.site_visit_requested_at), "next_step": a.next_step,
+            "objections": a.objections, "field_suggestions": fields, "hot_lead": a.hot_lead,
+            "low_confidence": a.low_confidence, "generated_by": "Diala AI"}
+
+
+async def _mark(tenant_id: uuid.UUID, call_id: uuid.UUID, status: AIStatus, error: str | None = None) -> None:
+    async with tenant_session(tenant_id) as db:
+        c = await db.get(Call, call_id)
+        if c is not None:
+            c.ai_status = status
+            c.ai_error = error
+            if status == AIStatus.failed and c.transcript_status == TranscriptStatus.requested:
+                c.transcript_status = TranscriptStatus.failed
+
+
+async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool = False,
+                       reason: str | None = None) -> dict[str, Any]:
+    purpose = "call_analysis_deep" if deep else "call_analysis"
+    async with tenant_session(tenant_id) as db:
+        call = await db.get(Call, call_id)
+        tenant = await db.get(Tenant, tenant_id)
+        if call is None or tenant is None:
+            return {"skipped": "not_found"}
+        if call.recording_status != RecordingStatus.uploaded or not call.recording_s3_key:
+            call.ai_status = AIStatus.not_eligible
+            return {"skipped": "no_recording"}
+        done = (await db.execute(select(CallAIResult.id).where(CallAIResult.call_id == call_id,
+                                                               CallAIResult.purpose == purpose))).first()
+        if done and reason != "transcript_requested":
+            return {"skipped": "already_done"}  # idempotent retry
+        cfg = await get_config(purpose)
+        if cfg is None or not cfg["enabled"]:
+            call.ai_status = AIStatus.failed
+            call.ai_error = f"model config {purpose} disabled"
+            return {"skipped": "disabled"}
+        call.ai_status = AIStatus.processing
+        key, direction, duration, user_id = call.recording_s3_key, call.direction.value, call.duration_seconds, call.user_id
+        language = tenant.summary_language.value
+        from app.services.tenant_settings import effective
+        consent_line = effective(tenant.settings)["recording_consent_line"]
+        projects = list((await db.execute(select(Project.name).where(Project.tenant_id == tenant_id,
+                                                                     Project.active.is_(True)))).scalars())
+    tmpdir = tempfile.mkdtemp(prefix="diala-src-")
+    src = os.path.join(tmpdir, "recording" + os.path.splitext(key)[1])
+    prepared = None
+    try:
+        await s3_storage.download_to("recordings", key, src)
+        prepared = await prepare(src)
+        instruction, prompt = build_prompt(direction=direction, channels=prepared.channels, language=language,
+                                           projects=projects, duration=duration, consent_line=consent_line)
+        analysis, result, attempts = None, None, 0
+        last_err = ""
+        while attempts < 2 and analysis is None:
+            attempts += 1
+            result = await gemini_client.generate_json(cfg, instruction=instruction, prompt=prompt,
+                                                       schema=CallAnalysis, audio_path=prepared.path,
+                                                       audio_mime=prepared.mime)
+            try:
+                analysis = parse_result(result.text)
+            except (ValidationError, ValueError) as exc:
+                last_err = f"invalid JSON from model: {type(exc).__name__}"
+                log.warning("Diala AI returned invalid JSON for call %s (attempt %d)", call_id, attempts)
+        if analysis is None:
+            await _mark(tenant_id, call_id, AIStatus.failed, last_err)
+            return {"failed": last_err}
+    except gemini_client.GeminiUnavailable:
+        await _mark(tenant_id, call_id, AIStatus.skipped_no_key)
+        return {"skipped": "no_key"}
+    except Exception as exc:  # noqa: BLE001
+        await _mark(tenant_id, call_id, AIStatus.failed, f"{type(exc).__name__}")
+        raise
+    finally:
+        if prepared is not None:
+            prepared.cleanup()
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+    assert result is not None
+    suggestion = suggestion_from(analysis)
+    async with tenant_session(tenant_id) as db:
+        call = await db.get(Call, call_id)
+        db.add(CallAIResult(id=uuid.uuid4(), tenant_id=tenant_id, call_id=call_id, purpose=purpose, model=result.model,
+                            language=language, summary=analysis.summary,
+                            transcript=[t.model_dump() for t in analysis.transcript],
+                            result=analysis.model_dump(exclude={"transcript"}),
+                            audio_seconds=int(prepared.seconds) if prepared else duration,
+                            tokens_in=result.tokens_in, tokens_out=result.tokens_out,
+                            thinking_tokens=result.thinking_tokens, cost_inr=Decimal(str(result.cost_inr())),
+                            latency_ms=result.latency_ms))
+        call.summary = {"summary": analysis.summary, "customer_intent": analysis.customer_intent,
+                        "script_checklist": analysis.script_checklist.model_dump(),
+                        "confidence": analysis.confidence, "unclear_segments": analysis.unclear_segments,
+                        "model_purpose": purpose, "generated_by": "Diala AI"}
+        call.sentiment = analysis.sentiment
+        call.temperature_suggested = analysis.temperature_suggested
+        call.objections = analysis.objections
+        call.next_step = analysis.next_step
+        call.script_score = analysis.script_score
+        call.hot_lead = analysis.hot_lead
+        call.low_confidence = analysis.low_confidence or analysis.confidence < 0.7
+        call.consent_line_said = analysis.recording_consent_line_said
+        call.ai_suggestion = suggestion
+        call.transcript_status = TranscriptStatus.available
+        call.ai_status = AIStatus.done
+        call.ai_error = None
+        if call.lead_id and analysis.hot_lead:
+            lead = await db.get(Lead, call.lead_id)
+            if lead is not None and lead.status not in ("Booked", "Lost", "Junk"):
+                lead.hot_flag = True
+        needs_deep = (not deep) and (duration >= DEEP_MIN_SECONDS or analysis.hot_lead or call.low_confidence
+                                     or call.deep_requested)
+        if needs_deep:
+            call.ai_status = AIStatus.queued
+    await safe(get_redis().publish(lkey("ws", "user", user_id), json.dumps(
+        {"type": "ai_suggestion", "call_id": str(call_id), "suggestion": suggestion})))
+    if needs_deep:
+        from app.workers.queue import enqueue
+        await enqueue("analyse_call", str(tenant_id), str(call_id), True, job_id=f"ai:{call_id}:deep")
+    log.info("Diala AI analysed call %s (%s)", call_id, purpose)
+    return {"done": True, "purpose": purpose, "cost_inr": result.cost_inr(), "deep_queued": needs_deep}
+
+
+_ = Direction

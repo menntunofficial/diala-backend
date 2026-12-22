@@ -1,0 +1,6072 @@
+{
+ "delete /api/v1/org/calls/{call_id}/recording": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Only client admins can delete recordings",
+     "details": null
+    }
+   }
+  }
+ },
+ "delete /api/v1/org/settings/lookups/{kind}/{item_id}": {
+  "error": {
+   "status": 409,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "system_item",
+     "message": "System items cannot be deleted",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/admin/ai-models": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "purpose": "call_analysis",
+     "provider": "gemini",
+     "model": "gemini-3.1-flash-lite",
+     "temperature": 0.2,
+     "max_tokens": 8192,
+     "thinking_budget": 0,
+     "input_price_per_m_usd": 0.1,
+     "audio_input_price_per_m_usd": 0.3,
+     "output_price_per_m_usd": 0.4,
+     "enabled": true,
+     "validated_at": null
+    },
+    {
+     "purpose": "call_analysis_deep",
+     "provider": "gemini",
+     "model": "gemini-3.6-flash",
+     "temperature": 0.2,
+     "max_tokens": 16384,
+     "thinking_budget": 1024,
+     "input_price_per_m_usd": 0.3,
+     "audio_input_price_per_m_usd": 1.0,
+     "output_price_per_m_usd": 2.5,
+     "enabled": true,
+     "validated_at": null
+    }
+   ]
+  }
+ },
+ "get /api/v1/admin/audit": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Support role is read-only on tenant health",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "d1c3da4a-e998-45a3-bc5f-04b43629b2f2",
+      "tenant_id": "9fb4c64f-c470-4319-a562-1920a648ac3b",
+      "actor_id": "25557b13-db17-4462-a5b4-ca221945b1fc",
+      "actor_role": null,
+      "action": "login_failed",
+      "target_type": null,
+      "target_id": null,
+      "ip": "127.0.0.1",
+      "device_id": null,
+      "meta": {
+       "count": 1,
+       "reason": "bad_password"
+      },
+      "occurred_at": "2026-12-17T04:16:34.616150+00:00"
+     },
+     {
+      "id": "0c8213d0-0f68-408d-ad2e-387be90470ac",
+      "tenant_id": "9fb4c64f-c470-4319-a562-1920a648ac3b",
+      "actor_id": "3b1c21be-2255-4edf-a0f0-8a0dee20ff3f",
+      "actor_role": "super_admin",
+      "action": "temp_password_issued",
+      "target_type": "user",
+      "target_id": "1f3c6e16-59ca-43a4-956e-cb40b1448bec",
+      "ip": "127.0.0.1",
+      "device_id": null,
+      "meta": {
+       "target_role": "client_admin"
+      },
+      "occurred_at": "2026-12-17T04:16:34.519314+00:00"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 9,
+    "has_more": false,
+    "sort": "-occurred_at"
+   }
+  }
+ },
+ "get /api/v1/admin/device-models": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "def7853c-8b0f-4ddc-8a7d-891e799e6215",
+     "manufacturer": "Google",
+     "model": "*",
+     "recording_paths": [],
+     "filename_patterns": [],
+     "notes": "Pixel dialer stores recordings in app-private storage; not supported",
+     "is_supported": false
+    },
+    {
+     "id": "116f7811-71a2-4c78-881b-dd3f30751c4a",
+     "manufacturer": "Nothing",
+     "model": "Phone (2a)",
+     "recording_paths": [
+      "Recordings/Call"
+     ],
+     "filename_patterns": [
+      ".*(?P<number>\\+?\\d{10,13}).*\\.m4a$"
+     ],
+     "notes": "Nothing OS dialer",
+     "is_supported": true
+    }
+   ]
+  }
+ },
+ "get /api/v1/admin/devices": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "19eed476-fbcc-4e72-b464-9a71508d8277",
+      "tenant_id": "74e9122a-f774-44b7-8c01-bd4c7ed8dab9",
+      "tenant": "Acme Realty",
+      "user_id": "795b5ce7-c8bd-4171-8682-450435cb84bc",
+      "user": "Ravi",
+      "device_id": "dev-1",
+      "model": "Redmi Note 13",
+      "manufacturer": "Xiaomi",
+      "android_version": null,
+      "app_version": 100,
+      "permissions": {
+       "storage": true,
+       "call_log": true,
+       "contacts": true,
+       "phone_state": true
+      },
+      "recorder_enabled": true,
+      "battery_optimisation_off": true,
+      "autostart_ok": true,
+      "storage_free_mb": null,
+      "last_heartbeat_at": null,
+      "last_sync_at": "2026-12-17T04:16:10.573362+00:00",
+      "recordings_pending": 0,
+      "capture_rate_7d": 50.0,
+      "status": "active",
+      "setup_passed_at": "2026-12-17T04:16:10.569129+00:00",
+      "tamper_flags": [],
+      "colour": "red",
+      "colour_reason": "no heartbeat in the last 30 minutes; recording capture 50%"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "counts": {
+     "red": 1
+    }
+   }
+  }
+ },
+ "get /api/v1/admin/digest/preview": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "date": "2026-12-17",
+    "kpis": {
+     "active_tenants": 1,
+     "trials": 0,
+     "suspended": 0,
+     "paid_seats": 10,
+     "mrr_inr": 9990.0,
+     "revenue_month_inr": 0.0,
+     "cost_month_inr": 0.0,
+     "margin_pct": null,
+     "at_risk_tenants": 1,
+     "as_of": "2026-12-17"
+    },
+    "new_tenants": [
+     {
+      "id": "74e9122a-f774-44b7-8c01-bd4c7ed8dab9",
+      "name": "Acme Realty"
+     }
+    ],
+    "at_risk": [
+     {
+      "id": "74e9122a-f774-44b7-8c01-bd4c7ed8dab9",
+      "name": "Acme Realty",
+      "health_tag": "Device issues"
+     }
+    ],
+    "system_health": {
+     "window": "24h",
+     "failed_uploads": 0,
+     "failed_ai_jobs": 0,
+     "webhook_errors": 0,
+     "failed_import_export_jobs": 0,
+     "capture_rate": null,
+     "tenants_below_85_capture": []
+    },
+    "payments": {
+     "due": [],
+     "overdue": []
+    },
+    "text": "Diala daily digest for 2026-12-17\nActive tenants 1, trials 0, paid seats 10, MRR INR 9,990\nRevenue this month INR 0; AI cost INR 0; margin -%\nNew tenants (24..."
+   }
+  }
+ },
+ "get /api/v1/admin/kpis": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "password_change_required",
+     "message": "Please set your own password to continue",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "active_tenants": 0,
+    "trials": 0,
+    "suspended": 0,
+    "paid_seats": 0,
+    "mrr_inr": 0.0,
+    "revenue_month_inr": 0.0,
+    "cost_month_inr": 0.0,
+    "margin_pct": null,
+    "at_risk_tenants": 0,
+    "as_of": "2026-12-17"
+   }
+  }
+ },
+ "get /api/v1/admin/metrics": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "queue_depth": 0,
+    "job_failures_last_hour": {},
+    "webhook_lag_seconds_max_1h": null,
+    "ai_cost_today_inr": 0.0
+   }
+  }
+ },
+ "get /api/v1/admin/plans": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "code": "basic",
+     "name": "Basic",
+     "price_per_seat_inr": "499.00",
+     "min_seats": 3,
+     "trial_days": 14,
+     "features": {
+      "ai": false,
+      "alerts": true,
+      "reports": true,
+      "dashboard": true,
+      "recordings": true
+     },
+     "active": true
+    },
+    {
+     "code": "pro",
+     "name": "Pro",
+     "price_per_seat_inr": "999.00",
+     "min_seats": 3,
+     "trial_days": 14,
+     "features": {
+      "ai": true,
+      "alerts": true,
+      "reports": true,
+      "dashboard": true,
+      "recordings": true
+     },
+     "active": true
+    }
+   ]
+  }
+ },
+ "get /api/v1/admin/releases": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "691b0fae-5d73-427f-b110-5c126c97f0e1",
+     "version_code": 120,
+     "version_name": "1.2.0",
+     "apk_s3_key": "apk/120-1.2.0.apk",
+     "min_supported": 110,
+     "force_update": true,
+     "notes": "Faster sync",
+     "published": true,
+     "created_at": "2026-12-17T04:16:10.123391+00:00",
+     "devices_total": 1,
+     "devices_updated": 1,
+     "devices_updated_pct": 100.0
+    }
+   ]
+  }
+ },
+ "get /api/v1/admin/revenue-by-month": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "month": "2026-10",
+     "paid_seats": 0,
+     "revenue_inr": 0.0,
+     "cost_inr": 0.0
+    },
+    {
+     "month": "2026-11",
+     "paid_seats": 0,
+     "revenue_inr": 0.0,
+     "cost_inr": 0.0
+    }
+   ]
+  }
+ },
+ "get /api/v1/admin/subscriptions/renewals": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "due": [
+     {
+      "tenant_id": "5b4f5ae1-4ceb-4932-ab9e-0a7a24399f77",
+      "tenant": "Acme Realty",
+      "plan": "basic",
+      "seats": 4,
+      "period_end": "2026-12-20",
+      "status": "active",
+      "days_left": 3,
+      "amount_inr": "1996.00"
+     }
+    ],
+    "overdue": []
+   }
+  }
+ },
+ "get /api/v1/admin/support-access": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": []
+  }
+ },
+ "get /api/v1/admin/system-health": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "window": "24h",
+    "failed_uploads": 0,
+    "failed_ai_jobs": 0,
+    "webhook_errors": 0,
+    "failed_import_export_jobs": 0,
+    "capture_rate": null,
+    "tenants_below_85_capture": []
+   }
+  }
+ },
+ "get /api/v1/admin/tenants": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "0c122500-82fa-4d52-a385-79a87ec0e821",
+      "name": "Acme Realty",
+      "status": "trial",
+      "plan": "pro",
+      "health_tag": "Healthy",
+      "seats_paid": 5,
+      "seats_used": 0,
+      "payment_status": "trial",
+      "period_end": "2026-12-31",
+      "trial_ends_at": "2026-12-31T04:16:31.922415+00:00",
+      "usage_month": {
+       "ai_minutes": 0.0,
+       "ai_cost_inr": 0.0,
+       "storage_gb": 0.0,
+       "calls": 0
+      },
+      "revenue_month_inr": 0.0,
+      "margin_month_inr": 0.0,
+      "created_at": "2026-12-17T04:16:31.914075+00:00"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-created_at"
+   }
+  }
+ },
+ "get /api/v1/admin/tenants/{tenant_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "2770425d-107c-4833-a6ed-e1071bd45e80",
+    "name": "Acme Realty",
+    "legal_name": null,
+    "gst_number": null,
+    "address": null,
+    "timezone": "Asia/Kolkata",
+    "summary_language": "hinglish",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "plan": "pro",
+    "seats_paid": 10,
+    "trial_ends_at": null,
+    "renewal_date": "2026-12-15",
+    "status": "past_due",
+    "health_tag": "Healthy",
+    "settings": {},
+    "ai_minutes_cap": null,
+    "exit_requested_at": null,
+    "exit_delete_after": null,
+    "created_at": "2026-12-17T04:16:05.995243+00:00",
+    "seats_used": 3,
+    "payment_status": "overdue",
+    "period_end": "2026-12-15",
+    "usage_month": {
+     "ai_minutes": 0.0,
+     "ai_cost_inr": 0.0,
+     "storage_gb": 0.0,
+     "calls": 0
+    },
+    "revenue_month_inr": 0.0,
+    "margin_month_inr": 0.0,
+    "subscription": {
+     "id": "3a999241-41f1-41ee-811a-fb30240c5fa1",
+     "plan": "pro",
+     "seats": 10,
+     "period_start": "2026-11-07",
+     "period_end": "2026-12-15",
+     "amount_inr": "0.00",
+     "status": "overdue",
+     "notes": null
+    },
+    "owner": {
+     "id": "54e9c17c-9058-419d-8aea-6f18914ae51a",
+     "tenant_id": "2770425d-107c-4833-a6ed-e1071bd45e80",
+     "name": "Asha Owner",
+     "email": "client_admin-54e9c17c@test.in",
+     "phone": null,
+     "role": "client_admin",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": false,
+     "two_factor_enabled": true,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": null
+    }
+   }
+  }
+ },
+ "get /api/v1/admin/tenants/{tenant_id}/payments": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "abcb3344-368c-49cd-ac29-43944f146fec",
+      "amount": "1996.00",
+      "date": "2026-12-15",
+      "mode": "upi",
+      "reference": "UPI-123",
+      "recorded_by": "7f05b345-d1e1-4da1-a12b-1c5cf7468011",
+      "created_at": "2026-12-17T04:16:32.930965+00:00"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-date"
+   }
+  }
+ },
+ "get /api/v1/admin/tenants/{tenant_id}/subscription": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "current": {
+     "id": "9a2ccb92-0990-4604-b22e-d5e36239a652",
+     "plan": "basic",
+     "seats": 4,
+     "period_start": "2026-12-01",
+     "period_end": "2026-12-20",
+     "amount_inr": "1996.00",
+     "status": "active",
+     "notes": null
+    },
+    "history": [
+     {
+      "id": "9a2ccb92-0990-4604-b22e-d5e36239a652",
+      "plan": "basic",
+      "seats": 4,
+      "period_start": "2026-12-01",
+      "period_end": "2026-12-20",
+      "amount_inr": "1996.00",
+      "status": "active",
+      "notes": null
+     },
+     {
+      "id": "cdb19a0a-5777-49bb-80f7-9df59f3c9936",
+      "plan": "pro",
+      "seats": 10,
+      "period_start": "2026-12-16",
+      "period_end": "2027-01-16",
+      "amount_inr": "0.00",
+      "status": "active",
+      "notes": null
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/admin/usage": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "74e9122a-f774-44b7-8c01-bd4c7ed8dab9",
+      "name": "Acme Realty",
+      "plan": "pro",
+      "seats_paid": 10,
+      "seats_used": 3,
+      "usage_month": {
+       "ai_minutes": 0.0,
+       "ai_cost_inr": 0.0,
+       "storage_gb": 0.0,
+       "calls": 2
+      },
+      "revenue_month_inr": 0.0,
+      "margin_month_inr": 0.0
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/admin/users": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "5b08ccdf-3db1-4e8a-8e46-1099cdd07cfa",
+      "tenant_id": "d0d8bafb-69ab-4eea-b53c-c2899f0d468d",
+      "name": "Kiran",
+      "email": "telecaller-5b08ccdf@test.in",
+      "phone": null,
+      "role": "telecaller",
+      "sub_role": null,
+      "team_id": "2191bd96-85e1-4d12-807f-521d6e6542f5",
+      "manager_id": "baa0eacf-0243-41ec-812e-f1ca8b0e9c15",
+      "status": "active",
+      "must_change_password": false,
+      "two_factor_enabled": false,
+      "work_sim_number": "+919800000003",
+      "language": null,
+      "last_login_at": null
+     },
+     {
+      "id": "934aab1b-c548-4063-93dc-69e3bb28911b",
+      "tenant_id": "d0d8bafb-69ab-4eea-b53c-c2899f0d468d",
+      "name": "Sita",
+      "email": "telecaller-934aab1b@test.in",
+      "phone": null,
+      "role": "telecaller",
+      "sub_role": null,
+      "team_id": "eef00004-b943-401f-a2f3-05dd8e2ac969",
+      "manager_id": "958bb478-14de-49d0-9b8d-b641d9add63d",
+      "status": "active",
+      "must_change_password": false,
+      "two_factor_enabled": false,
+      "work_sim_number": "+919800000002",
+      "language": null,
+      "last_login_at": null
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 3,
+    "has_more": false,
+    "sort": "-created_at"
+   }
+  }
+ },
+ "get /api/v1/app/calendar": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "view": "week",
+    "from": "2026-12-14",
+    "to": "2026-12-20",
+    "events": [
+     {
+      "kind": "followup",
+      "id": "2bc86c8e-1467-41de-839b-cad0efc1f3b1",
+      "lead_id": "628ffc55-e590-4dc4-a242-c1cde2024e25",
+      "lead_name": "Cust",
+      "lead_phone": "+919876500001",
+      "user_id": "b4ae8059-4963-411f-9c88-46dcd30a3bb3",
+      "user": null,
+      "type": "call",
+      "due_at": "2026-12-18T04:16:50.167572+00:00",
+      "status": "due",
+      "done_at": null,
+      "delay_minutes": null,
+      "note": null,
+      "colour": "blue",
+      "colour_reason": "Scheduled"
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/app/calls/{call_id}/ai-suggestion": {
+  "ok": {
+   "status": 202,
+   "request": null,
+   "response": {
+    "available": false,
+    "status": "queued",
+    "retry_after_seconds": 5
+   }
+  },
+  "error": {
+   "status": 402,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "plan_required",
+     "message": "Diala AI is part of the Pro plan",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/app/config": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "tenant": {
+     "id": "c5dcc413-9f86-4275-aafa-957d0602e8b0",
+     "name": "Acme Realty"
+    },
+    "timezone": "Asia/Kolkata",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "track_working_hours_only": false,
+    "work_sim": {
+     "number": "+919800000001",
+     "subscription_id": null
+    },
+    "thresholds": {
+     "missed_return": {
+      "green_max_min": 15,
+      "yellow_max_min": 60
+     },
+     "daily_calls_vs_target": {
+      "green_min_pct": 100,
+      "yellow_min_pct": 70
+     },
+     "idle": {
+      "gap_min": 15,
+      "green_max_min": 30,
+      "yellow_max_min": 60
+     },
+     "recording_capture": {
+      "green_min_pct": 95,
+      "yellow_min_pct": 85
+     },
+     "speed_to_lead": {
+      "green_max_min": 5,
+      "yellow_max_min": 30
+     },
+     "heartbeat_silence_min": 30,
+     "short_call_seconds": 10
+    },
+    "summary_language": "hinglish",
+    "language": "hinglish",
+    "recording": {
+     "supported": true,
+     "paths": [
+      "MIUI/sound_recorder/call_rec",
+      "Recordings/Call"
+     ],
+     "filename_patterns": [
+      ".*?(?P<number>\\+?\\d{6,15}).*?_(?P<ts>\\d{8}[_-]?\\d{6}|\\d{4}-\\d{2}-\\d{2}[ _-]\\d{2}-\\d{2}-\\d{2})\\.(mp3|m4a|aac|amr)$",
+      ".*(?P<ts>\\d{8}[_-]?\\d{6}|\\d{4}-\\d{2}-\\d{2}[ _-]\\d{2}-\\d{2}-\\d{2}).*\\.(mp3|m4a|aac|amr)$"
+     ],
+     "notes": "MIUI/HyperOS dialer: Settings > Call recording > Record automatically"
+    },
+    "recording_consent_line": "This call may be recorded for quality and training purposes.",
+    "consent": {
+     "version": "v1",
+     "accepted": true
+    },
+    "setup_passed": false,
+    "leaderboard_visible": true,
+    "whatsapp_enabled": false,
+    "heartbeat_seconds": 900,
+    "sync_batch_max": 500,
+    "ai_suggestion_poll": {
+     "interval_seconds": 5,
+     "max_seconds": 120
+    },
+    "diala_intro": "Hi, I'm Diala. I keep track of every call and follow-up your team handles, and tell you what needs attention, every morning and every evening."
+   }
+  }
+ },
+ "get /api/v1/app/consent": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "version": "v1",
+    "text": "Diala, your team's AI, tracks calls made and received on your registered work SIM only: number, time, duration and the dialer's call recording. Your personal...",
+    "accepted": true
+   }
+  }
+ },
+ "get /api/v1/app/followups": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "view": "day",
+    "from": "2026-12-17",
+    "to": "2026-12-17",
+    "items": [
+     {
+      "id": "6a805995-72f1-47dd-a3e8-73c2b490907e",
+      "lead_id": "910125e9-b4bc-4af5-805f-8a1383fdc642",
+      "lead_name": "Cust",
+      "lead_phone": "+919876500001",
+      "user_id": "b270cc3c-f535-4059-83d4-b9e7d680b51a",
+      "user": null,
+      "type": "call",
+      "due_at": "2026-12-17T09:30:00+00:00",
+      "status": "due",
+      "done_at": null,
+      "delay_minutes": null,
+      "note": null,
+      "colour": "yellow",
+      "colour_reason": "Due today"
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/app/health-checklist": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "colour": "red",
+    "colour_reason": "no heartbeat in the last 30 minutes",
+    "items": [
+     {
+      "item": "Call log permission",
+      "ok": true
+     },
+     {
+      "item": "Phone permission",
+      "ok": true
+     }
+    ],
+    "tamper_flags": [],
+    "capture_rate_7d": null
+   }
+  }
+ },
+ "get /api/v1/app/inbox": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "c0f7f1f6-d514-4640-bbdc-60769e5aa8fb",
+      "type": "note_mention",
+      "title": "Asha Owner wrote a note on +919876500002",
+      "payload": {
+       "body": "@Ravi please call back",
+       "call_id": "703c689d-c055-4113-bf90-2350eb237ce1",
+       "lead_id": "5eef261c-bc77-4613-9bfd-e5d2c4134005",
+       "note_id": "7cea97df-5360-4aaa-ba38-b8dd8e3aeb3b"
+      },
+      "created_at": "2026-12-17T04:16:04.585538+00:00",
+      "read_at": null
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-created_at",
+    "unread": 1
+   }
+  }
+ },
+ "get /api/v1/app/leads": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [],
+    "page": 1,
+    "size": 50,
+    "total": 0,
+    "has_more": false,
+    "sort": "next_followup_at"
+   }
+  }
+ },
+ "get /api/v1/app/leads/{lead_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "lead": {
+     "id": "f255e15c-2158-4a6b-98ee-a2c37620c2f9",
+     "name": "Cust",
+     "phone": "+919876500001",
+     "alt_phone": null,
+     "email": null,
+     "source": null,
+     "campaign": null,
+     "project_id": null,
+     "owner_id": "5ce7e3d6-daf2-42c1-ad7c-686d4984aefe",
+     "owner": "Ravi",
+     "status": "Site visit done",
+     "temperature": null,
+     "lost_reason": null,
+     "is_shared": false,
+     "archived": false,
+     "hot_flag": false,
+     "created_via": "manual",
+     "first_contact_at": null,
+     "last_contact_at": null,
+     "next_followup_at": null,
+     "created_at": "2026-12-17T04:16:50.483609+00:00",
+     "colour": "blue",
+     "colour_reason": "Status: Site visit done",
+     "budget_min": null,
+     "budget_max": null,
+     "bhk": null,
+     "purpose": null,
+     "location_pref": null,
+     "custom": {},
+     "opted_out": false,
+     "source_history": [
+      {
+       "at": "2026-12-17T04:16:50.483609+00:00",
+       "via": "manual",
+       "source": null,
+       "campaign": null
+      }
+     ],
+     "best_time_to_call": null
+    },
+    "items": [
+     {
+      "type": "followup",
+      "at": "2026-12-17T05:16:50.493844+00:00",
+      "id": "49431699-40b7-44ab-8999-cdaaaad7e768",
+      "user": "Ravi",
+      "followup_type": "site_visit",
+      "status": "done_on_time",
+      "done_at": "2026-12-17T04:16:50.526242+00:00",
+      "note": "Site visit"
+     },
+     {
+      "type": "site_visit_done",
+      "at": "2026-12-17T04:16:50.540975+00:00",
+      "id": "24a7aa2a-3d65-41dd-a083-e142201f5542",
+      "user": "Ravi",
+      "payload": {
+       "visit_id": "b11fcf8f-8e50-4336-ae71-3955c6e3fb6b"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/app/me/closes": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "period": "month",
+    "from": "2026-12-01",
+    "to": "2026-12-17",
+    "bookings": 1,
+    "booking_value": 6500000.0,
+    "commission": 0.0,
+    "target": {
+     "bookings": null,
+     "booking_value": null,
+     "achieved_pct": null
+    },
+    "items": [
+     {
+      "id": "c22a941c-69a9-4226-930d-ec49a638cb27",
+      "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+      "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+      "user": null,
+      "project_id": null,
+      "unit": null,
+      "booking_value": 6500000.0,
+      "booked_on": "2026-12-17",
+      "commission_amount": 0.0,
+      "cancelled": false,
+      "colour": "green",
+      "colour_reason": "Booked"
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/app/me/leaderboard": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "metric": "calls_made",
+    "period": "today",
+    "rows": [
+     {
+      "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+      "name": "Ravi",
+      "value": 1,
+      "rank": 1
+     },
+     {
+      "user_id": "3366cee0-ff55-4f4c-929b-aea208bde469",
+      "name": "Sita",
+      "value": 0,
+      "rank": 2
+     }
+    ],
+    "me": {
+     "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+     "name": "Ravi",
+     "value": 1,
+     "rank": 1
+    }
+   }
+  }
+ },
+ "get /api/v1/app/me/performance": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "period": "week",
+    "from": "2026-12-14",
+    "to": "2026-12-17",
+    "metrics": {
+     "calls_made": 1,
+     "connected": 1,
+     "connected_outgoing": 1,
+     "talk_seconds": 90,
+     "short_calls": 0,
+     "incoming": 0,
+     "missed": 0,
+     "rejected": 0,
+     "missed_returned_15m": 0,
+     "missed_not_returned": 0,
+     "callbacks": 0,
+     "callbacks_missed": 0,
+     "followups_due": 1,
+     "followups_done_on_time": 0,
+     "followups_done_late": 0,
+     "followups_overdue": 0,
+     "site_visits_booked": 1,
+     "site_visits_done": 0,
+     "bookings": 1,
+     "leads_created": 1,
+     "idle_minutes": 16,
+     "active_minutes": 0,
+     "recording_eligible": 0,
+     "recording_captured": 0,
+     "wa_sent": 0,
+     "wa_replied": 0,
+     "speed_to_lead_count": 0,
+     "script_scored": 0,
+     "booking_value": 6500000.0,
+     "days": 1,
+     "connect_rate": 1.0,
+     "avg_call_seconds": 90,
+     "avg_return_minutes": null,
+     "recording_capture_rate": null,
+     "script_score_avg": null,
+     "speed_to_lead_avg_min": null,
+     "followup_on_time_pct": 0.0,
+     "missed_returned_15m_pct": null,
+     "conversion_pct": 100.0
+    },
+    "series": []
+   }
+  }
+ },
+ "get /api/v1/app/me/today": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "type": "evening_summary",
+    "title": "Your day",
+    "date": "2026-12-17",
+    "recipient": "Ravi",
+    "voice": "Well done today, Ravi. You made 1 calls and talked for 2m, rank #1 in the team.",
+    "intro": null,
+    "sections": [
+     {
+      "title": "Today",
+      "kind": "stats",
+      "items": {
+       "Calls": 1,
+       "Connected": 1,
+       "Talk time": "2m",
+       "Follow-ups done / due": "0 / 0",
+       "Site visits": 0,
+       "Closes": 0,
+       "Rank": 1
+      }
+     },
+     {
+      "title": "Pending for tomorrow",
+      "kind": "stats",
+      "items": {
+       "Follow-ups": 0
+      }
+     }
+    ],
+    "link": "app://me/today",
+    "generated_at": "2026-12-17T04:16:04.497857+00:00",
+    "from": "Diala, your team's AI"
+   }
+  }
+ },
+ "get /api/v1/app/my-day": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "date": "2026-12-17",
+    "greeting": "Good morning! Here's your day, from Diala.",
+    "progress": {
+     "calls_made": 1,
+     "calls_target": 100.0,
+     "connected": 1,
+     "talk_seconds": 120,
+     "followups_due": 0,
+     "followups_done": 0,
+     "colour": "red",
+     "colour_reason": "1 of 100 calls (1%), under 70%",
+     "nudge": "You're 99 calls behind target, 9 hours left"
+    },
+    "todo": [
+     {
+      "kind": "missed_call",
+      "priority": 3,
+      "call_id": "703c689d-c055-4113-bf90-2350eb237ce1",
+      "at": "2026-12-17T03:16:04.365886+00:00",
+      "waiting_minutes": 60,
+      "phone": "+919876500002",
+      "lead": {
+       "id": "5eef261c-bc77-4613-9bfd-e5d2c4134005",
+       "name": null,
+       "phone": "+919876500002",
+       "status": "New",
+       "temperature": null,
+       "best_time_to_call": null
+      },
+      "colour": "yellow",
+      "colour_reason": "Waiting 60 min"
+     }
+    ],
+    "banners": [],
+    "morning_plan": {
+     "date": "2026-12-17",
+     "from": "Diala, your team's AI",
+     "link": "app://my-day",
+     "type": "morning_plan",
+     "intro": "Hi, I'm Diala. I keep track of every call and follow-up your team handles, and tell you what needs attention, every morning and every evening.",
+     "title": "Your plan for today",
+     "voice": "Good morning Ravi! Diala lined up 1 calls for today: 0 overdue follow-ups, 0 follow-ups due, 1 callbacks and 0 new leads.",
+     "sections": [
+      {
+       "kind": "stats",
+       "items": {
+        "New leads": 0,
+        "Callbacks pending": 1,
+        "Overdue follow-ups": 0,
+        "Follow-ups due today": 0
+       },
+       "title": "Today's calls to make"
+      },
+      {
+       "kind": "table",
+       "rows": [],
+       "title": "Overdue follow-ups",
+       "columns": [
+        "Customer",
+        "Was due"
+       ]
+      }
+     ],
+     "recipient": "Ravi",
+     "generated_at": "2026-12-17T04:16:04.433235+00:00"
+    }
+   }
+  }
+ },
+ "get /api/v1/app/tracking-info": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "tracked": [
+     "Calls on your work SIM only: number, time, duration, direction",
+     "The dialer's recording of those calls"
+    ],
+    "not_tracked": [
+     "Your personal SIM",
+     "Messages, photos, other apps"
+    ],
+    "working_hours_only": false,
+    "work_sim": "+919800000001",
+    "consent_text": "Diala, your team's AI, tracks calls made and received on your registered work SIM only: number, time, duration and the dialer's call recording. Your personal...",
+    "consent_version": "v1"
+   }
+  }
+ },
+ "get /api/v1/auth/2fa/setup": {
+  "error": {
+   "status": 405,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "method_not_allowed",
+     "message": "Method Not Allowed",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/auth/app/version-check": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "min_version": 110,
+    "latest_version_code": 120,
+    "latest_version_name": "1.2.0",
+    "force_update": true,
+    "apk_url": "http://loc...",
+    "apk_url_expires_in": 900,
+    "notes": "Faster sync",
+    "update_required": true
+   }
+  }
+ },
+ "get /api/v1/auth/me": {
+  "error": {
+   "status": 401,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "unauthorized",
+     "message": "Sign in required",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "user": {
+     "id": "37844283-19b2-448d-bd6d-24cd7b153ab4",
+     "tenant_id": "c47d111f-a04b-4a8c-9b6e-dc27b88c8aeb",
+     "name": "Manoj Manager",
+     "email": "manager-37844283@test.in",
+     "phone": null,
+     "role": "manager",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": false,
+     "two_factor_enabled": false,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": "2026-12-17T04:16:21.039351+00:00"
+    },
+    "tenant": {
+     "id": "c47d111f-a04b-4a8c-9b6e-dc27b88c8aeb",
+     "name": "Acme Realty",
+     "legal_name": null,
+     "gst_number": null,
+     "address": null,
+     "timezone": "Asia/Kolkata",
+     "summary_language": "hinglish",
+     "working_hours": {
+      "fri": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "mon": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "sat": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "sun": {
+       "end": "18:30",
+       "off": true,
+       "start": "09:30"
+      },
+      "thu": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "tue": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "wed": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      }
+     },
+     "plan": "pro",
+     "seats_paid": 10,
+     "trial_ends_at": null,
+     "renewal_date": null,
+     "status": "active",
+     "health_tag": null,
+     "ai_minutes_cap": null,
+     "exit_requested_at": null,
+     "exit_delete_after": null,
+     "created_at": "2026-12-17T04:16:21.003084+00:00"
+    },
+    "whatsapp_enabled": false
+   }
+  }
+ },
+ "get /api/v1/org/alerts": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "2a031429-2a5a-4d97-8dcd-540441b08e02",
+      "type": "missed_call_not_returned",
+      "severity": "red",
+      "colour": "red",
+      "colour_reason": "Missed call not returned in 60 min",
+      "message": "Diala noticed Sita has not returned +91******0003's missed call for 65 minutes.",
+      "status": "open",
+      "user_id": "3f3d7f84-1b60-404a-9add-7089ac6a1129",
+      "user": "Sita",
+      "lead_id": "de61a401-b5aa-4936-8bb6-256bb50b53a7",
+      "call_id": "9cbb4a32-7ed5-4044-a895-1dfe4db5b211",
+      "created_at": "2026-12-17T04:15:51.812510+00:00",
+      "acknowledged_at": null,
+      "resolved_at": null
+     },
+     {
+      "id": "de1dbdf5-cfe0-4df8-8b60-f20aff0fd112",
+      "type": "missed_call_not_returned",
+      "severity": "red",
+      "colour": "red",
+      "colour_reason": "Missed call not returned in 60 min",
+      "message": "Diala noticed Ravi has not returned +91******0003's missed call for 65 minutes.",
+      "status": "open",
+      "user_id": "4485edcb-ff82-49c6-8034-6ecf2e8a1fd0",
+      "user": "Ravi",
+      "lead_id": "5f483117-1c60-47f3-a868-993c4984a203",
+      "call_id": "e81ed606-d20a-4973-bc4b-d95e3b31914d",
+      "created_at": "2026-12-17T04:15:51.812510+00:00",
+      "acknowledged_at": null,
+      "resolved_at": null
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 2,
+    "has_more": false,
+    "sort": "-created_at",
+    "counts": {
+     "red": 2,
+     "yellow": 0
+    }
+   }
+  }
+ },
+ "get /api/v1/org/audit": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "7e86c594-ba65-4de9-9577-97228f9d2893",
+      "tenant_id": "318f3296-4e8b-4d8f-93b6-0bc2984fb47e",
+      "actor_id": "70ad0ef6-e5f1-4de0-b87e-bffd7ebd9b9a",
+      "actor_role": "client_admin",
+      "action": "login",
+      "target_type": null,
+      "target_id": null,
+      "ip": "127.0.0.1",
+      "device_id": null,
+      "meta": {
+       "client": "web"
+      },
+      "occurred_at": "2026-12-17T04:16:06.782245+00:00"
+     },
+     {
+      "id": "a545cb69-7f4b-46b8-aa9c-b96d2ef4ab87",
+      "tenant_id": "318f3296-4e8b-4d8f-93b6-0bc2984fb47e",
+      "actor_id": "0d16e5aa-3009-4313-911f-09c05d5ac81c",
+      "actor_role": "super_admin",
+      "action": "billing_changed",
+      "target_type": "payment",
+      "target_id": "5937ea3f-680d-4cd9-a41f-663e9a5a6af5",
+      "ip": "127.0.0.1",
+      "device_id": null,
+      "meta": {
+       "mode": "cheque",
+       "amount": "29970",
+       "reference": "CHQ-1"
+      },
+      "occurred_at": "2026-12-17T04:16:06.687916+00:00"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 3,
+    "has_more": false,
+    "sort": "-occurred_at"
+   }
+  }
+ },
+ "get /api/v1/org/bookings": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "275216b8-e655-40d4-8f1f-dd8c0e63dc62",
+      "lead_id": "44c57851-45ba-46bb-ad43-96fae834573f",
+      "user_id": "61712c7e-0809-4875-9eac-39a935ef5635",
+      "user": "Ravi",
+      "project_id": null,
+      "unit": "B-1204",
+      "booking_value": 9000000.0,
+      "booked_on": "2026-12-17",
+      "commission_amount": 0.0,
+      "cancelled": false,
+      "colour": "green",
+      "colour_reason": "Booked"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-booked_on"
+   }
+  }
+ },
+ "get /api/v1/org/calls": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "2d557976-0dfe-4ee6-b3b6-8cef3bbebc6d",
+      "started_at": "2026-12-17T03:25:49.766881+00:00",
+      "telecaller": "Sita",
+      "user_id": "d4798264-dbc9-448f-a918-145bb2588e9a",
+      "lead_id": "07af0a95-affe-41ca-95ab-12643c23b8e5",
+      "customer": null,
+      "customer_phone": "+919876510001",
+      "direction": "outgoing",
+      "channel": "sim",
+      "duration_seconds": 120,
+      "ring_seconds": 5,
+      "result_tag": "Connected",
+      "lead_status": "Contacted",
+      "is_callback": false,
+      "returned_in_minutes": null,
+      "recording_status": "pending",
+      "recording_url_endpoint": null,
+      "summary": null,
+      "sentiment": null,
+      "script_score": null,
+      "temperature_suggested": null,
+      "next_step": null,
+      "objections": [],
+      "ai_status": "not_eligible",
+      "transcript_status": "none",
+      "colour": "green",
+      "colour_reason": "Connected"
+     },
+     {
+      "id": "442eea45-e344-4caf-9f5b-1936c063a93e",
+      "started_at": "2026-12-17T03:25:49.625690+00:00",
+      "telecaller": "Ravi",
+      "user_id": "f611a859-5384-4daa-aebb-e8af1bf996e0",
+      "lead_id": "aa847ff7-0c80-4490-a825-d671aa1b4ec6",
+      "customer": null,
+      "customer_phone": "+919876500001",
+      "direction": "outgoing",
+      "channel": "sim",
+      "duration_seconds": 120,
+      "ring_seconds": 5,
+      "result_tag": "Connected",
+      "lead_status": "Contacted",
+      "is_callback": false,
+      "returned_in_minutes": null,
+      "recording_status": "pending",
+      "recording_url_endpoint": null,
+      "summary": null,
+      "sentiment": null,
+      "script_score": null,
+      "temperature_suggested": null,
+      "next_step": null,
+      "objections": [],
+      "ai_status": "not_eligible",
+      "transcript_status": "none",
+      "colour": "green",
+      "colour_reason": "Connected"
+     }
+    ],
+    "page": 1,
+    "size": 2,
+    "total": 6,
+    "has_more": true,
+    "sort": "-duration_seconds"
+   }
+  },
+  "error": {
+   "status": 400,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "invalid_sort",
+     "message": "Cannot sort by bogus",
+     "details": {
+      "allowed": [
+       "duration_seconds",
+       "id"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "get /api/v1/org/calls/{call_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "65692b63-8e6b-4386-a376-79ca9c93fac0",
+    "started_at": "2026-12-17T03:15:47.336436+00:00",
+    "telecaller": "Ravi",
+    "user_id": "61712c7e-0809-4875-9eac-39a935ef5635",
+    "lead_id": "44c57851-45ba-46bb-ad43-96fae834573f",
+    "customer": null,
+    "customer_phone": "+919876500222",
+    "direction": "outgoing",
+    "channel": "sim",
+    "duration_seconds": 90,
+    "ring_seconds": 5,
+    "result_tag": "Connected",
+    "lead_status": "Contacted",
+    "is_callback": false,
+    "returned_in_minutes": null,
+    "recording_status": "pending",
+    "recording_url_endpoint": null,
+    "summary": null,
+    "sentiment": null,
+    "script_score": null,
+    "temperature_suggested": null,
+    "next_step": null,
+    "objections": [],
+    "ai_status": "not_eligible",
+    "transcript_status": "none",
+    "colour": "green",
+    "colour_reason": "Connected",
+    "ai": null
+   }
+  }
+ },
+ "get /api/v1/org/calls/{call_id}/recording-url": {
+  "error": {
+   "status": 404,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "not_found",
+     "message": "Call not found",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "url": "http://loc...",
+    "expires_in": 900
+   }
+  }
+ },
+ "get /api/v1/org/calls/{call_id}/transcript": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "call_id": "cd7b28dc-b213-430c-8ab0-3f5435a69f3f",
+    "language": "hinglish",
+    "generated_by": "Diala AI",
+    "deep": false,
+    "turns": [
+     {
+      "text": "Namaste, Skyline Towers se bol raha hoon",
+      "speaker": "Telecaller",
+      "start_seconds": 0.0
+     },
+     {
+      "text": "Haan, 2BHK chahiye 75 lakh tak",
+      "speaker": "Customer",
+      "start_seconds": 4.0
+     }
+    ],
+    "unclear_segments": [],
+    "created_at": "2026-12-17T04:15:57.334458+00:00"
+   }
+  }
+ },
+ "get /api/v1/org/customers/{lead_id}/timeline": {
+  "error": {
+   "status": 404,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "not_found",
+     "message": "Lead not found",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "lead": {
+     "id": "dc6f112e-e512-4605-92fc-4fca39fb807b",
+     "name": "A",
+     "phone": "+919876500001",
+     "alt_phone": null,
+     "email": null,
+     "source": null,
+     "campaign": null,
+     "project_id": null,
+     "owner_id": "85c4dece-d0b8-48bf-8a6b-da5202ca9a97",
+     "owner": "Ravi",
+     "status": "Lost",
+     "temperature": null,
+     "lost_reason": "Budget",
+     "is_shared": false,
+     "archived": false,
+     "hot_flag": false,
+     "created_via": "manual",
+     "first_contact_at": null,
+     "last_contact_at": null,
+     "next_followup_at": null,
+     "created_at": "2026-12-17T04:16:35.741799+00:00",
+     "colour": "grey",
+     "colour_reason": "Closed: Lost",
+     "budget_min": null,
+     "budget_max": null,
+     "bhk": null,
+     "purpose": null,
+     "location_pref": null,
+     "custom": {},
+     "opted_out": false,
+     "source_history": [
+      {
+       "at": "2026-12-17T04:16:35.741799+00:00",
+       "via": "manual",
+       "source": null,
+       "campaign": null
+      }
+     ],
+     "best_time_to_call": null
+    },
+    "items": [
+     {
+      "type": "status_change",
+      "at": "2026-12-17T04:16:35.774903+00:00",
+      "id": "c1c8a3ac-f526-4cd4-92c3-c07af6c5f2c0",
+      "user": "Asha Owner",
+      "payload": {
+       "to": "Lost",
+       "from": "New",
+       "lost_reason": "Budget"
+      }
+     },
+     {
+      "type": "owner_change",
+      "at": "2026-12-17T04:16:35.755583+00:00",
+      "id": "ee0bfeb2-3a62-4e55-8b8f-6a6e0f31fae3",
+      "user": "Asha Owner",
+      "payload": {
+       "to": "85c4dece-d0b8-48bf-8a6b-da5202ca9a97",
+       "from": null,
+       "reason": "assigned:manual",
+       "to_name": "Ravi"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/ai-insights": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-11",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "listen_list": [
+     {
+      "why": "Negative sentiment",
+      "call_id": "d7254739-96a9-423f-a409-77cae8cb667b",
+      "lead_id": "e01e119a-6641-4f56-97be-c299526aacb9",
+      "summary": "Customer wants 2BHK under 75 lakh in Wakad. Site visit Saturday.",
+      "user_id": "6d5cd582-d863-47bc-894d-aab3ece0b9d0",
+      "customer": "Rahul Sharma",
+      "sentiment": "negative",
+      "started_at": "2026-12-17T03:45:58.444955+00:00",
+      "telecaller": "Ravi",
+      "script_score": 40,
+      "duration_seconds": 60,
+      "recording_url_endpoint": "/api/v1/or..."
+     },
+     {
+      "why": "Longest call",
+      "call_id": "09729e72-1c4f-456a-bace-dcf45fb41114",
+      "lead_id": "bd2173ab-6fb6-49d8-914d-376694e4cb5c",
+      "summary": "Customer wants 2BHK under 75 lakh in Wakad. Site visit Saturday.",
+      "user_id": "6d5cd582-d863-47bc-894d-aab3ece0b9d0",
+      "customer": "Rahul Sharma",
+      "sentiment": "positive",
+      "started_at": "2026-12-17T03:45:58.981749+00:00",
+      "telecaller": "Ravi",
+      "script_score": 70,
+      "duration_seconds": 120,
+      "recording_url_endpoint": "/api/v1/or..."
+     }
+    ],
+    "hot_leads": [],
+    "top_objections": [
+     {
+      "objection": "price is high",
+      "count": 3
+     },
+     {
+      "objection": "location far",
+      "count": 3
+     }
+    ],
+    "coaching_cards": [
+     {
+      "title": "Diala's weekly coaching",
+      "source": "Diala AI",
+      "user_id": "6d5cd582-d863-47bc-894d-aab3ece0b9d0",
+      "telecaller": "Ravi",
+      "week_ending": "2026-12-17",
+      "what_worked": [
+       "Clear pricing"
+      ],
+      "top_objections": [
+       {
+        "objection": "price",
+        "suggested_handling": "x"
+       }
+      ],
+      "one_thing_to_try": "Ask for visit",
+      "where_customers_dropped": [
+       "Visit"
+      ]
+     }
+    ],
+    "script_score_trend": [
+     {
+      "date": "2026-12-17",
+      "avg_score": 65.3,
+      "calls": 3
+     }
+    ]
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/attendance": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-14",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "rows": [
+     {
+      "date": "2026-12-14",
+      "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+      "name": "Ravi",
+      "checkin_at": null,
+      "first_call_at": null,
+      "last_call_at": null,
+      "checkout_at": null,
+      "active_hours": 0.0,
+      "idle_minutes": 0,
+      "leave_or_holiday": null,
+      "colour": "green",
+      "colour_reason": "Idle 0 min"
+     },
+     {
+      "date": "2026-12-14",
+      "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5",
+      "name": "Sita",
+      "checkin_at": null,
+      "first_call_at": null,
+      "last_call_at": null,
+      "checkout_at": null,
+      "active_hours": 0.0,
+      "idle_minutes": 0,
+      "leave_or_holiday": null,
+      "colour": "green",
+      "colour_reason": "Idle 0 min"
+     }
+    ]
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/calls": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-17",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "tiles": [
+     {
+      "key": "total",
+      "label": "Total calls",
+      "value": 9,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": null,
+      "colour_reason": null
+     },
+     {
+      "key": "outgoing",
+      "label": "Outgoing",
+      "value": 6,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": null,
+      "colour_reason": null
+     }
+    ],
+    "outcome_split": [
+     {
+      "date": "2026-12-17",
+      "counts": {
+       "Connected": 3,
+       "Not answered": 3,
+       "Missed": 3
+      }
+     }
+    ]
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/followups": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-14",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "tiles": [
+     {
+      "key": "due",
+      "label": "Due",
+      "value": 0,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": null,
+      "colour_reason": null
+     },
+     {
+      "key": "done_on_time",
+      "label": "Done on time",
+      "value": 0,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": "green",
+      "colour_reason": "Done on time"
+     }
+    ],
+    "calendar": [],
+    "discipline": []
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/home": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-17",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "tiles": [
+     {
+      "key": "calls_made",
+      "label": "Calls made",
+      "value": 6,
+      "unit": null,
+      "previous": 0,
+      "change": 6.0,
+      "change_pct": null,
+      "colour": "red",
+      "colour_reason": "6 of 300 calls (2%), under 70%"
+     },
+     {
+      "key": "connected",
+      "label": "Connected",
+      "value": 3,
+      "unit": null,
+      "previous": 0,
+      "change": 3.0,
+      "change_pct": null,
+      "colour": "green",
+      "colour_reason": "Better than yesterday"
+     }
+    ],
+    "red_alerts": [],
+    "calls_by_hour": [
+     {
+      "hour": 0,
+      "today": 0,
+      "avg_4w_same_weekday": 0.0
+     },
+     {
+      "hour": 1,
+      "today": 0,
+      "avg_4w_same_weekday": 0.0
+     }
+    ],
+    "telecaller_status": [
+     {
+      "user_id": "ac6c5a22-1377-409c-9c6b-ad49975cb484",
+      "name": "Kiran",
+      "status": "Offline",
+      "colour": "red",
+      "colour_reason": "Offline",
+      "last_call_at": "2026-12-17T03:30:48.087561+00:00",
+      "calls_made": 2,
+      "target": 100.0,
+      "target_colour": "red",
+      "target_colour_reason": "2 of 100 calls (2%), under 70%",
+      "idle_minutes": 16
+     },
+     {
+      "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+      "name": "Ravi",
+      "status": "Offline",
+      "colour": "red",
+      "colour_reason": "Offline",
+      "last_call_at": "2026-12-17T03:30:47.801030+00:00",
+      "calls_made": 2,
+      "target": 100.0,
+      "target_colour": "red",
+      "target_colour_reason": "2 of 100 calls (2%), under 70%",
+      "idle_minutes": 16
+     }
+    ],
+    "leaderboard": {
+     "metric": "connected",
+     "top": [
+      {
+       "name": "Ravi",
+       "value": 1,
+       "rank": 1,
+       "user_id": "e708785b-e919-400f-a215-af3779fc0a0f"
+      },
+      {
+       "name": "Sita",
+       "value": 1,
+       "rank": 2,
+       "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5"
+      }
+     ],
+     "bottom": []
+    }
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/leads": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-01",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "tiles": [
+     {
+      "key": "new",
+      "label": "New leads",
+      "value": 9,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": null,
+      "colour_reason": null
+     },
+     {
+      "key": "contacted_pct",
+      "label": "Contacted %",
+      "value": 100.0,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": "green",
+      "colour_reason": "9 of 9 contacted"
+     }
+    ],
+    "funnel": [
+     {
+      "stage": "New",
+      "count": 9,
+      "drop_off": 0,
+      "drop_off_pct": null
+     },
+     {
+      "stage": "Contacted",
+      "count": 3,
+      "drop_off": 6,
+      "drop_off_pct": 66.7
+     }
+    ],
+    "sources": [
+     {
+      "source": "Outgoing call",
+      "leads": 6,
+      "bookings": 0
+     },
+     {
+      "source": "Incoming call",
+      "leads": 3,
+      "bookings": 0
+     }
+    ],
+    "lost_reasons": [],
+    "ageing": [
+     {
+      "bucket": "0-2",
+      "count": 9
+     },
+     {
+      "bucket": "3-7",
+      "count": 0
+     }
+    ]
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/shared-customers": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-11-18",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "items": [],
+    "pending": 0
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/telecallers": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-17",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "tiles": [
+     {
+      "key": "avg_calls",
+      "label": "Avg calls per telecaller per day",
+      "value": 2.0,
+      "unit": null,
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": "blue",
+      "colour_reason": "Average"
+     },
+     {
+      "key": "avg_talk_time",
+      "label": "Avg talk time per telecaller per day",
+      "value": 120,
+      "unit": "seconds",
+      "previous": null,
+      "change": null,
+      "change_pct": null,
+      "colour": "blue",
+      "colour_reason": "Average"
+     }
+    ],
+    "comparison": [
+     {
+      "name": "Ravi",
+      "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+      "calls_made": 2,
+      "connected": 1,
+      "talk_seconds": 120,
+      "bookings": 0
+     },
+     {
+      "name": "Sita",
+      "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5",
+      "calls_made": 2,
+      "connected": 1,
+      "talk_seconds": 120,
+      "bookings": 0
+     }
+    ],
+    "daily_trend": [
+     {
+      "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+      "name": "Ravi",
+      "series": [
+       {
+        "date": "2026-12-17",
+        "calls_made": 2,
+        "connected": 1,
+        "talk_seconds": 120
+       }
+      ]
+     },
+     {
+      "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5",
+      "name": "Sita",
+      "series": [
+       {
+        "date": "2026-12-17",
+        "calls_made": 2,
+        "connected": 1,
+        "talk_seconds": 120
+       }
+      ]
+     }
+    ],
+    "table": [
+     {
+      "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+      "name": "Ravi",
+      "calls_made": 2,
+      "connected": 1,
+      "talk_seconds": 120,
+      "colours": {
+       "calls_made": {
+        "colour": "red",
+        "colour_reason": "2 of 100 calls (2%), under 70%"
+       },
+       "idle_minutes": {
+        "colour": "green",
+        "colour_reason": "Idle 16 min"
+       },
+       "recording_capture_rate": {
+        "colour": "grey",
+        "colour_reason": "No eligible calls yet"
+       },
+       "speed_to_lead_avg_min": {
+        "colour": "grey",
+        "colour_reason": "No new leads"
+       },
+       "avg_return_minutes": {
+        "colour": "grey",
+        "colour_reason": "No returned calls"
+       },
+       "followup_on_time_pct": {
+        "colour": "grey",
+        "colour_reason": "No follow-ups due"
+       },
+       "followups_overdue": {
+        "colour": "green",
+        "colour_reason": "None overdue"
+       },
+       "missed": {
+        "colour": "red",
+        "colour_reason": "1 not returned"
+       },
+       "short_calls": {
+        "colour": "green",
+        "colour_reason": "Few short calls"
+       },
+       "script_score_avg": {
+        "colour": "grey",
+        "colour_reason": "No scored calls"
+       }
+      },
+      "connect_rate": 0.5,
+      "avg_call_seconds": 120,
+      "short_calls": 0,
+      "missed": 1,
+      "missed_returned_15m": 0,
+      "avg_return_minutes": null,
+      "followups_due": 0,
+      "followups_done_on_time": 0,
+      "followups_done_late": 0,
+      "followups_overdue": 0,
+      "site_visits_booked": 0,
+      "site_visits_done": 0,
+      "bookings": 0,
+      "booking_value": 0,
+      "idle_minutes": 16,
+      "recording_capture_rate": null,
+      "script_score_avg": null,
+      "wa_sent": 0,
+      "wa_replied": 0,
+      "speed_to_lead_avg_min": null,
+      "followup_on_time_pct": null,
+      "calls_target": 100.0
+     },
+     {
+      "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5",
+      "name": "Sita",
+      "calls_made": 2,
+      "connected": 1,
+      "talk_seconds": 120,
+      "colours": {
+       "calls_made": {
+        "colour": "red",
+        "colour_reason": "2 of 100 calls (2%), under 70%"
+       },
+       "idle_minutes": {
+        "colour": "green",
+        "colour_reason": "Idle 16 min"
+       },
+       "recording_capture_rate": {
+        "colour": "grey",
+        "colour_reason": "No eligible calls yet"
+       },
+       "speed_to_lead_avg_min": {
+        "colour": "grey",
+        "colour_reason": "No new leads"
+       },
+       "avg_return_minutes": {
+        "colour": "grey",
+        "colour_reason": "No returned calls"
+       },
+       "followup_on_time_pct": {
+        "colour": "grey",
+        "colour_reason": "No follow-ups due"
+       },
+       "followups_overdue": {
+        "colour": "green",
+        "colour_reason": "None overdue"
+       },
+       "missed": {
+        "colour": "red",
+        "colour_reason": "1 not returned"
+       },
+       "short_calls": {
+        "colour": "green",
+        "colour_reason": "Few short calls"
+       },
+       "script_score_avg": {
+        "colour": "grey",
+        "colour_reason": "No scored calls"
+       }
+      },
+      "connect_rate": 0.5,
+      "avg_call_seconds": 120,
+      "short_calls": 0,
+      "missed": 1,
+      "missed_returned_15m": 0,
+      "avg_return_minutes": null,
+      "followups_due": 0,
+      "followups_done_on_time": 0,
+      "followups_done_late": 0,
+      "followups_overdue": 0,
+      "site_visits_booked": 0,
+      "site_visits_done": 0,
+      "bookings": 0,
+      "booking_value": 0,
+      "idle_minutes": 16,
+      "recording_capture_rate": null,
+      "script_score_avg": null,
+      "wa_sent": 0,
+      "wa_replied": 0,
+      "speed_to_lead_avg_min": null,
+      "followup_on_time_pct": null,
+      "calls_target": 100.0
+     }
+    ]
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/dashboard/wins": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "filters": {
+     "date_from": "2026-12-01",
+     "date_to": "2026-12-17",
+     "team_id": null,
+     "user_id": null,
+     "project_id": null,
+     "source": null,
+     "timezone": "Asia/Kolkata"
+    },
+    "bookings_by_month": [],
+    "leaderboard": {
+     "metric": "bookings",
+     "period": "month",
+     "team_vs_team": false,
+     "rows": [
+      {
+       "user_id": "e708785b-e919-400f-a215-af3779fc0a0f",
+       "name": "Ravi",
+       "value": 0,
+       "rank": 1
+      },
+      {
+       "user_id": "1d746b04-e47f-4f7b-8a4b-72c98d3231e5",
+       "name": "Sita",
+       "value": 0,
+       "rank": 2
+      }
+     ]
+    },
+    "badges": [],
+    "commission": []
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/device-requests": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "178b1376-7d3d-4f37-9f65-da0e48559b48",
+     "user_id": "c33425f6-01f2-4c68-8870-23b25c7e2d33",
+     "user": "Kiran",
+     "old_device_id": "p1",
+     "new_device_id": "p2",
+     "new_device": {
+      "model": null,
+      "app_version": 100,
+      "manufacturer": null,
+      "android_version": null
+     },
+     "status": "pending",
+     "created_at": "2026-12-17T04:15:46.477963+00:00",
+     "decided_at": null
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/devices": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "9accf212-f2af-49da-b315-dc99377c9749",
+      "tenant_id": "69ee2f87-7036-4e77-be04-8995a188d6a8",
+      "tenant": "Acme Realty",
+      "user_id": "55359590-abbb-4f69-8d76-f2aabad8af6a",
+      "user": "Ravi",
+      "device_id": "dev-1",
+      "model": "Redmi Note 13",
+      "manufacturer": "Xiaomi",
+      "android_version": null,
+      "app_version": 100,
+      "permissions": {
+       "storage": true,
+       "call_log": false,
+       "phone_state": true
+      },
+      "recorder_enabled": true,
+      "battery_optimisation_off": true,
+      "autostart_ok": true,
+      "storage_free_mb": 2048,
+      "last_heartbeat_at": "2026-12-17T04:16:48.413120+00:00",
+      "last_sync_at": null,
+      "recordings_pending": 1,
+      "capture_rate_7d": null,
+      "status": "active",
+      "setup_passed_at": "2026-12-17T04:16:48.408296+00:00",
+      "tamper_flags": [
+       "call_log_permission_revoked",
+       "clock_skew"
+      ],
+      "colour": "red",
+      "colour_reason": "call log permission revoked, clock skew"
+     }
+    ],
+    "total": 1
+   }
+  }
+ },
+ "get /api/v1/org/exports": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "50e5188e-b033-439b-b219-3a0afeb8472b",
+      "type": "bookings",
+      "format": "csv",
+      "status": "done",
+      "params": {
+       "range": null,
+       "source": null,
+       "date_to": null,
+       "team_id": null,
+       "user_id": null,
+       "date_from": null,
+       "project_id": null,
+       "requested_role": "client_admin",
+       "visible_user_ids": null
+      },
+      "row_counts": {
+       "rows": 1
+      },
+      "created_at": "2026-12-17T04:15:47.474338+00:00",
+      "finished_at": "2026-12-17T04:15:47.492197+00:00",
+      "download": {
+       "url": "http://loc...",
+       "expires_in": 900
+      },
+      "errors": []
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-created_at"
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/exports/{export_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "e964c6f1-8eca-4ddf-8ad9-2b238c0a6ef2",
+    "type": "calls",
+    "format": "xlsx",
+    "status": "done",
+    "params": {
+     "range": null,
+     "source": null,
+     "date_to": null,
+     "team_id": null,
+     "user_id": null,
+     "date_from": null,
+     "project_id": null,
+     "requested_role": "manager",
+     "visible_user_ids": [
+      "f25d9194-1f15-4e34-b6ca-bb2d41672e76",
+      "8a4fc5d8-3ce4-4954-bb98-bd44b3e77526"
+     ]
+    },
+    "row_counts": {
+     "rows": 3
+    },
+    "created_at": "2026-12-17T04:16:07.281559+00:00",
+    "finished_at": "2026-12-17T04:16:07.399703+00:00",
+    "download": {
+     "url": "http://loc...",
+     "expires_in": 900
+    },
+    "errors": []
+   }
+  }
+ },
+ "get /api/v1/org/holidays": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "ca3cbd91-5dd7-4fa1-81d3-8ed55e337ef7",
+     "date": "2027-01-26",
+     "name": "Republic Day"
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/inbox": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "ccae4338-4a4e-46e5-8481-919478b795b8",
+      "type": "report",
+      "title": "Diala's Morning Brief for 2026-12-17",
+      "payload": {
+       "date": "2026-12-17",
+       "voice": "Good morning Asha Owner. Yesterday your team made 0 calls, connected 0, did 0 site visits and booked 0. Diala noticed 0 red alerts not acted on.",
+       "report_type": "morning_brief_owner",
+       "report_run_id": "c6e12034-a406-4ab2-8b59-0ef01755283e"
+      },
+      "created_at": "2026-12-17T04:16:03.630181+00:00",
+      "read_at": null
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "-created_at",
+    "unread": 1
+   }
+  }
+ },
+ "get /api/v1/org/leads": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [],
+    "page": 1,
+    "size": 50,
+    "total": 0,
+    "has_more": false,
+    "sort": "-created_at"
+   }
+  }
+ },
+ "get /api/v1/org/leads/imports": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [],
+    "page": 1,
+    "size": 50,
+    "total": 0,
+    "has_more": false,
+    "sort": "-created_at"
+   }
+  }
+ },
+ "get /api/v1/org/leads/imports/{job_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "26190329-f50d-47ef-a00d-fb974106f469",
+    "status": "done",
+    "row_counts": {
+     "total": 1000,
+     "created": 874,
+     "invalid": 55,
+     "truncated": 0,
+     "processed_rows": 1000,
+     "merged_existing": 1,
+     "duplicates_in_file": 70
+    },
+    "errors": [
+     {
+      "row": 3,
+      "error": "duplicate of row 2 in this file"
+     },
+     {
+      "row": 6,
+      "error": "duplicate of row 5 in this file"
+     }
+    ],
+    "error_count": 424,
+    "created_at": "2026-12-17T04:16:36.420392+00:00",
+    "finished_at": "2026-12-17T04:16:43.921234+00:00",
+    "options": {
+     "filename": "leads.csv",
+     "assign_user_id": null,
+     "default_source": "Facebook",
+     "assignment_rule": "round_robin"
+    },
+    "errors_file": {
+     "url": "http://loc...",
+     "expires_in": 900
+    }
+   }
+  }
+ },
+ "get /api/v1/org/leads/{lead_id}": {
+  "error": {
+   "status": 404,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "not_found",
+     "message": "Lead not found",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "895d575e-cb42-451e-b19f-08a30a4dc96c",
+    "name": "Rahul",
+    "phone": "+919876543210",
+    "alt_phone": null,
+    "email": null,
+    "source": "99acres",
+    "campaign": "Diwali",
+    "project_id": null,
+    "owner_id": "21fa3c98-da6c-42b5-9677-899c164401c0",
+    "owner": "Ravi",
+    "status": "New",
+    "temperature": null,
+    "lost_reason": null,
+    "is_shared": false,
+    "archived": false,
+    "hot_flag": false,
+    "created_via": "manual",
+    "first_contact_at": null,
+    "last_contact_at": null,
+    "next_followup_at": null,
+    "created_at": "2026-12-17T04:16:35.401011+00:00",
+    "colour": "blue",
+    "colour_reason": "New lead, not contacted yet",
+    "budget_min": null,
+    "budget_max": null,
+    "bhk": "2",
+    "purpose": null,
+    "location_pref": null,
+    "custom": {},
+    "opted_out": false,
+    "source_history": [
+     {
+      "at": "2026-12-17T04:16:35.401011+00:00",
+      "via": "manual",
+      "source": "99acres",
+      "campaign": null
+     },
+     {
+      "at": "2026-12-17T04:16:35.432846+00:00",
+      "via": "manual",
+      "source": "MagicBricks",
+      "campaign": "Diwali"
+     }
+    ],
+    "best_time_to_call": null
+   }
+  }
+ },
+ "get /api/v1/org/leaves": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "user_id": "a8c85e4f-c1d1-40af-a54e-473d0e547a7d",
+     "date": "2026-12-30",
+     "type": "leave",
+     "note": null
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/reports": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "6d84d2e0-9606-45cb-aaf7-11de53fa3cf7",
+      "report_type": "morning_brief_owner",
+      "title": "Diala's Morning Brief",
+      "voice": "Good morning Asha Owner. Yesterday your team made 0 calls, connected 0, did 0 site visits and booked 0. Diala noticed 0 red alerts not acted on.",
+      "period_date": "2026-12-17",
+      "channel": "pdf",
+      "recipient_id": "19b56afc-5b19-48bf-a992-0f5e685dddb0",
+      "status": "generated",
+      "has_pdf": true,
+      "sent_at": "2026-12-17T04:16:03.651009+00:00",
+      "read_at": null
+     },
+     {
+      "id": "c6e12034-a406-4ab2-8b59-0ef01755283e",
+      "report_type": "morning_brief_owner",
+      "title": "Diala's Morning Brief",
+      "voice": "Good morning Asha Owner. Yesterday your team made 0 calls, connected 0, did 0 site visits and booked 0. Diala noticed 0 red alerts not acted on.",
+      "period_date": "2026-12-17",
+      "channel": "dashboard_inbox",
+      "recipient_id": "19b56afc-5b19-48bf-a992-0f5e685dddb0",
+      "status": "generated",
+      "has_pdf": false,
+      "sent_at": "2026-12-17T04:16:03.647603+00:00",
+      "read_at": null
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 2,
+    "has_more": false,
+    "sort": "-period_date"
+   }
+  }
+ },
+ "get /api/v1/org/reports/preferences": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "report_type": "morning_brief_owner",
+     "title": "Diala's Morning Brief",
+     "channels": [
+      "dashboard_inbox"
+     ],
+     "enabled": true
+    },
+    {
+     "report_type": "evening_report_owner",
+     "title": "Diala's Evening Report",
+     "channels": [
+      "dashboard_inbox",
+      "pdf"
+     ],
+     "enabled": true
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/reports/preview": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "type": "weekly_summary",
+    "title": "Diala's Weekly Summary",
+    "date": "2026-12-17",
+    "recipient": "Asha Owner",
+    "voice": "Here's your week, Asha Owner: 0 bookings, 0 new leads and an open pipeline worth INR 0.",
+    "intro": null,
+    "sections": [
+     {
+      "title": "Week at a glance",
+      "kind": "stats",
+      "items": {
+       "Bookings": 0,
+       "Booking value": "INR 0",
+       "Pipeline value": "INR 0",
+       "Calls made": 0,
+       "Connect rate": "0%"
+      }
+     },
+     {
+      "title": "Funnel (leads created this week)",
+      "kind": "table",
+      "columns": [
+       "Stage",
+       "Leads"
+      ],
+      "rows": [
+       [
+        "New",
+        0
+       ],
+       [
+        "Contacted",
+        0
+       ]
+      ]
+     }
+    ],
+    "link": "http://localhost:3000/dashboard/leads?range=last_7_days",
+    "generated_at": "2026-12-17T04:16:04.044990+00:00",
+    "from": "Diala, your team's AI"
+   }
+  }
+ },
+ "get /api/v1/org/reports/{run_id}": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "6d84d2e0-9606-45cb-aaf7-11de53fa3cf7",
+    "report_type": "morning_brief_owner",
+    "title": "Diala's Morning Brief",
+    "voice": "Good morning Asha Owner. Yesterday your team made 0 calls, connected 0, did 0 site visits and booked 0. Diala noticed 0 red alerts not acted on.",
+    "period_date": "2026-12-17",
+    "channel": "pdf",
+    "recipient_id": "19b56afc-5b19-48bf-a992-0f5e685dddb0",
+    "status": "generated",
+    "has_pdf": true,
+    "sent_at": "2026-12-17T04:16:03.651009+00:00",
+    "read_at": "2026-12-17T04:16:04.026424+00:00",
+    "payload": {
+     "date": "2026-12-17",
+     "from": "Diala, your team's AI",
+     "link": "http://localhost:3000/dashboard/home?range=yesterday",
+     "type": "morning_brief_owner",
+     "intro": "Hi, I'm Diala. I keep track of every call and follow-up your team handles, and tell you what needs attention, every morning and every evening.",
+     "title": "Diala's Morning Brief",
+     "voice": "Good morning Asha Owner. Yesterday your team made 0 calls, connected 0, did 0 site visits and booked 0. Diala noticed 0 red alerts not acted on.",
+     "sections": [
+      {
+       "kind": "stats",
+       "items": {
+        "Bookings": 0,
+        "Calls made": 0,
+        "Site visits": 0,
+        "Connect rate": "0%",
+        "Booking value": "INR 0"
+       },
+       "title": "Yesterday"
+      },
+      {
+       "kind": "stats",
+       "items": {
+        "Best": null,
+        "Needs help": null
+       },
+       "title": "Telecallers"
+      }
+     ],
+     "recipient": "Asha Owner",
+     "generated_at": "2026-12-17T04:16:03.647560+00:00"
+    }
+   }
+  }
+ },
+ "get /api/v1/org/reports/{run_id}/pdf": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "url": "http://loc...",
+    "expires_in": 900
+   }
+  }
+ },
+ "get /api/v1/org/search": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "query": "Mine",
+    "items": []
+   }
+  }
+ },
+ "get /api/v1/org/settings": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "tenant": {
+     "id": "428b2483-5157-447d-bdc7-cea5bccb88e9",
+     "name": "Acme Realty",
+     "timezone": "Asia/Kolkata",
+     "summary_language": "hinglish",
+     "working_hours": {
+      "fri": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "mon": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "sat": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "sun": {
+       "end": "18:30",
+       "off": true,
+       "start": "09:30"
+      },
+      "thu": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "tue": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "wed": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      }
+     },
+     "plan": "pro"
+    },
+    "settings": {
+     "leaderboard_visible_to_telecallers": true,
+     "track_working_hours_only": false,
+     "report_times": {
+      "morning_plan": "09:00",
+      "morning_brief_manager": "09:00",
+      "morning_brief_owner": "09:30",
+      "evening_report_manager": "19:00",
+      "evening_report_owner": "19:30",
+      "weekly_summary": "09:30",
+      "listen_list": "08:30"
+     },
+     "report_channels": {
+      "default": [
+       "dashboard_inbox"
+      ],
+      "telecaller": [
+       "app"
+      ]
+     },
+     "alert_thresholds": {
+      "missed_return": {
+       "green_max_min": 15,
+       "yellow_max_min": 60
+      },
+      "daily_calls_vs_target": {
+       "green_min_pct": 100,
+       "yellow_min_pct": 70
+      },
+      "idle": {
+       "gap_min": 15,
+       "green_max_min": 30,
+       "yellow_max_min": 60
+      },
+      "recording_capture": {
+       "green_min_pct": 95,
+       "yellow_min_pct": 85
+      },
+      "speed_to_lead": {
+       "green_max_min": 5,
+       "yellow_max_min": 30
+      },
+      "heartbeat_silence_min": 30,
+      "short_call_seconds": 10
+     },
+     "auto_reassign": {
+      "enabled": false,
+      "days": 7,
+      "rule": "round_robin"
+     },
+     "recording_consent_line": "This call may be recorded for quality and training purposes.",
+     "default_targets": {
+      "calls_made": 100
+     },
+     "leaderboard_metric": "connected"
+    }
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "password_change_required",
+     "message": "Please set your own password to continue",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/settings/commission-slabs": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "a5147d59-3e6b-430e-ab74-c608b4fe2b6f",
+     "name": "Flat",
+     "rules": {
+      "type": "flat",
+      "amount": 5000
+     }
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/custom-fields": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "55d36dcc-59f1-46e7-996a-5d7708d65a47",
+     "name": "facing",
+     "label": "Facing",
+     "field_type": "select",
+     "options": [
+      "East",
+      "West"
+     ],
+     "order": 0,
+     "system": false
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/lead-capture-keys": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "47e3ac31-1d3f-4386-9bcb-05ec7a9e5a8e",
+     "name": "99acres",
+     "key_prefix": "dlc_2iAI_DEV",
+     "source": "99acres",
+     "default_project_id": null,
+     "assignment_rule": "round_robin",
+     "assign_user_id": null,
+     "active": true,
+     "last_used_at": null
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/lead-statuses": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "edb7570c-ad66-4c1f-a269-ca6a7ebb2bf8",
+     "name": "New",
+     "colour": "blue",
+     "order": 0,
+     "system": true,
+     "is_closed": false
+    },
+    {
+     "id": "c909a3ac-6eb5-4c5f-86f2-4cf1d84d8707",
+     "name": "Contacted",
+     "colour": "blue",
+     "order": 1,
+     "system": true,
+     "is_closed": false
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/projects": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "870459fc-3876-4a33-95e5-431be98a0a6b",
+     "name": "Green Acres",
+     "location": null,
+     "active": true
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/tags": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "9d85db52-5a5e-4584-af00-6eca6c5e5f04",
+     "name": "Connected",
+     "colour": "green",
+     "order": 0,
+     "system": true,
+     "category": "call_result"
+    },
+    {
+     "id": "4c0c97f9-34f0-4515-8f93-fbb83e50206e",
+     "name": "Not answered",
+     "colour": "yellow",
+     "order": 1,
+     "system": true,
+     "category": "call_result"
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/settings/targets": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "7dcc13c5-df1b-45a7-b3c7-98fb3d70bafb",
+     "scope": "user",
+     "scope_id": "310a5432-1766-4e19-aae7-e3a675353c98",
+     "period": "month",
+     "metric": "bookings",
+     "value": 4.0,
+     "effective_from": "2026-12-01"
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/subscription": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "plan": "pro",
+    "status": "active",
+    "seats_paid": 4,
+    "seats_used": 4,
+    "period_end": "2027-01-16",
+    "trial_ends_at": null,
+    "subscription_status": "active",
+    "how_to_change": "Contact Menntun to change plan or seats."
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "get /api/v1/org/support-access": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": []
+  }
+ },
+ "get /api/v1/org/teams": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": [
+    {
+     "id": "26005ed4-ffb4-4b50-b5fa-4fbf05a1d47a",
+     "name": "Team A",
+     "manager_id": "b78a582d-aa15-4bea-8f48-ce3c583d6269"
+    },
+    {
+     "id": "ff88cfab-53fb-4053-8a45-9d10c79d3dc6",
+     "name": "Team B",
+     "manager_id": "ee4cb835-748e-4bd6-8096-6e379cf7b6d3"
+    }
+   ]
+  }
+ },
+ "get /api/v1/org/users": {
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "two_factor_setup_required",
+     "message": "Set up two-factor authentication to continue",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "items": [
+     {
+      "id": "73fbc2cc-16ff-4809-b22a-cb31c5579a1b",
+      "tenant_id": "1a1d4406-7429-47bc-99a7-39a4cb3d430d",
+      "name": "client_admin 73fb",
+      "email": "client_admin-73fbc2cc@test.in",
+      "phone": null,
+      "role": "client_admin",
+      "sub_role": null,
+      "team_id": null,
+      "manager_id": null,
+      "status": "active",
+      "must_change_password": false,
+      "two_factor_enabled": true,
+      "work_sim_number": null,
+      "language": null,
+      "last_login_at": "2026-12-17T04:16:22.732932+00:00"
+     }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "has_more": false,
+    "sort": "name",
+    "seats": {
+     "paid": 10,
+     "used": 0
+    }
+   }
+  }
+ },
+ "get /api/v1/org/users/{user_id}": {
+  "error": {
+   "status": 404,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "not_found",
+     "message": "User not found",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "4abfd4f5-589a-4227-8c15-486e4d693321",
+    "tenant_id": "4c5d4e92-e810-4def-8b74-6c3d995c5c78",
+    "name": "New TC",
+    "email": "newtc@acme.in",
+    "phone": null,
+    "role": "telecaller",
+    "sub_role": null,
+    "team_id": "e17097e1-b7df-4e8c-9720-cd3be7aed033",
+    "manager_id": null,
+    "status": "active",
+    "must_change_password": true,
+    "two_factor_enabled": false,
+    "work_sim_number": null,
+    "language": null,
+    "last_login_at": null
+   }
+  }
+ },
+ "get /health/live": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "status": "live",
+    "version": "0.0.0-test"
+   }
+  }
+ },
+ "get /health/ready": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "status": "ready",
+    "checks": {
+     "database": "ok",
+     "redis": "ok",
+     "arq_pool": "ok"
+    },
+    "version": "0.0.0-test"
+   }
+  }
+ },
+ "get /healthz": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "ok": true
+   }
+  }
+ },
+ "patch /api/v1/admin/ai-models/{purpose}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "temperature": 0.3,
+    "thinking_budget": 512
+   },
+   "response": {
+    "purpose": "coaching",
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "thinking_budget": 512,
+    "input_price_per_m_usd": 0.3,
+    "audio_input_price_per_m_usd": 1.0,
+    "output_price_per_m_usd": 2.5,
+    "enabled": true,
+    "validated_at": null
+   }
+  }
+ },
+ "patch /api/v1/admin/plans/{code}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "price_per_seat_inr": 1199,
+    "trial_days": 7
+   },
+   "response": {
+    "code": "pro",
+    "name": "Pro",
+    "price_per_seat_inr": "1199.00",
+    "min_seats": 3,
+    "trial_days": 7,
+    "features": {
+     "ai": true,
+     "alerts": true,
+     "reports": true,
+     "dashboard": true,
+     "recordings": true
+    },
+    "active": true
+   }
+  }
+ },
+ "patch /api/v1/admin/releases/{release_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "force_update": true
+   },
+   "response": {
+    "id": "9d1f5d3c-aed3-4c3d-9721-595b4bb7dc84",
+    "version_code": 5,
+    "version_name": "1.0.5",
+    "apk_s3_key": "apk/5-1.0.5.apk",
+    "min_supported": 1,
+    "force_update": true,
+    "notes": null,
+    "published": true,
+    "created_at": "2026-12-17T04:15:45.458678+00:00",
+    "devices_total": 0,
+    "devices_updated": 0,
+    "devices_updated_pct": null
+   }
+  }
+ },
+ "patch /api/v1/admin/tenants/{tenant_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "seats_paid": 8,
+    "ai_minutes_cap": 3000
+   },
+   "response": {
+    "id": "0c122500-82fa-4d52-a385-79a87ec0e821",
+    "name": "Acme Realty",
+    "legal_name": null,
+    "gst_number": null,
+    "address": null,
+    "timezone": "Asia/Kolkata",
+    "summary_language": "hinglish",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "plan": "pro",
+    "seats_paid": 8,
+    "trial_ends_at": "2026-12-31T04:16:31.922415+00:00",
+    "renewal_date": null,
+    "status": "trial",
+    "health_tag": null,
+    "settings": {},
+    "ai_minutes_cap": 3000,
+    "exit_requested_at": null,
+    "exit_delete_after": null,
+    "created_at": "2026-12-17T04:16:31.914075+00:00"
+   }
+  }
+ },
+ "patch /api/v1/app/leads/{lead_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "temperature": "warm",
+    "bhk": "3"
+   },
+   "response": {
+    "id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "name": null,
+    "phone": "+919876500111",
+    "alt_phone": null,
+    "email": null,
+    "source": "Outgoing call",
+    "campaign": null,
+    "project_id": null,
+    "owner_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+    "owner": null,
+    "status": "Contacted",
+    "temperature": "warm",
+    "lost_reason": null,
+    "is_shared": false,
+    "archived": false,
+    "hot_flag": false,
+    "created_via": "outgoing_call",
+    "first_contact_at": "2026-12-17T03:15:46.896830+00:00",
+    "last_contact_at": "2026-12-17T03:15:46.896830+00:00",
+    "next_followup_at": null,
+    "created_at": "2026-12-17T03:15:46.896830+00:00",
+    "colour": "blue",
+    "colour_reason": "Status: Contacted",
+    "budget_min": null,
+    "budget_max": null,
+    "bhk": "3",
+    "purpose": null,
+    "location_pref": null,
+    "custom": {},
+    "opted_out": false,
+    "source_history": [
+     {
+      "at": "2026-12-17T03:15:46.896830+00:00",
+      "via": "outgoing_call",
+      "source": "Outgoing call",
+      "campaign": null
+     }
+    ],
+    "best_time_to_call": null
+   }
+  }
+ },
+ "patch /api/v1/org/bookings/{booking_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "cancelled": true
+   },
+   "response": {
+    "id": "b16d1bac-2871-4fac-8fed-02ba94cbd878",
+    "lead_id": "a517fab1-a96d-4d10-bddc-5f45aa3eaf0a",
+    "user_id": "e409a203-924b-4447-8da9-a167aeec15ca",
+    "user": null,
+    "project_id": null,
+    "unit": "A-0",
+    "booking_value": 5000000.0,
+    "booked_on": "2026-12-01",
+    "commission_amount": 0.0,
+    "cancelled": true,
+    "colour": "grey",
+    "colour_reason": "Cancelled"
+   }
+  }
+ },
+ "patch /api/v1/org/leads/{lead_id}": {
+  "error": {
+   "status": 404,
+   "request": {
+    "name": "pwn"
+   },
+   "response": {
+    "error": {
+     "code": "not_found",
+     "message": "Lead not found",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": {
+    "status": "Lost",
+    "lost_reason": "Budget"
+   },
+   "response": {
+    "id": "dc6f112e-e512-4605-92fc-4fca39fb807b",
+    "name": "A",
+    "phone": "+919876500001",
+    "alt_phone": null,
+    "email": null,
+    "source": null,
+    "campaign": null,
+    "project_id": null,
+    "owner_id": "85c4dece-d0b8-48bf-8a6b-da5202ca9a97",
+    "owner": "Ravi",
+    "status": "Lost",
+    "temperature": null,
+    "lost_reason": "Budget",
+    "is_shared": false,
+    "archived": false,
+    "hot_flag": false,
+    "created_via": "manual",
+    "first_contact_at": null,
+    "last_contact_at": null,
+    "next_followup_at": null,
+    "created_at": "2026-12-17T04:16:35.741799+00:00",
+    "colour": "grey",
+    "colour_reason": "Closed: Lost",
+    "budget_min": null,
+    "budget_max": null,
+    "bhk": null,
+    "purpose": null,
+    "location_pref": null,
+    "custom": {},
+    "opted_out": false,
+    "source_history": [
+     {
+      "at": "2026-12-17T04:16:35.741799+00:00",
+      "via": "manual",
+      "source": null,
+      "campaign": null
+     }
+    ],
+    "best_time_to_call": null
+   }
+  }
+ },
+ "patch /api/v1/org/settings": {
+  "error": {
+   "status": 403,
+   "request": {
+    "track_working_hours_only": true
+   },
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": {
+    "working_hours": {
+     "mon": {
+      "start": "10:00",
+      "end": "19:00",
+      "off": false
+     }
+    },
+    "alert_thresholds": {
+     "missed_return": {
+      "green_max_min": 10
+     }
+    },
+    "leaderboard_visible_to_telecallers": false,
+    "summary_language": "hi"
+   },
+   "response": {
+    "tenant": {
+     "id": "79ecabc9-368e-4d2e-b74f-87515db88cae",
+     "name": "Acme Realty",
+     "timezone": "Asia/Kolkata",
+     "summary_language": "hi",
+     "working_hours": {
+      "fri": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "mon": {
+       "start": "10:00",
+       "end": "19:00",
+       "off": false
+      },
+      "sat": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "sun": {
+       "end": "18:30",
+       "off": true,
+       "start": "09:30"
+      },
+      "thu": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "tue": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      },
+      "wed": {
+       "end": "18:30",
+       "off": false,
+       "start": "09:30"
+      }
+     },
+     "plan": "pro"
+    },
+    "settings": {
+     "leaderboard_visible_to_telecallers": false,
+     "track_working_hours_only": false,
+     "report_times": {
+      "morning_plan": "09:00",
+      "morning_brief_manager": "09:00",
+      "morning_brief_owner": "09:30",
+      "evening_report_manager": "19:00",
+      "evening_report_owner": "19:30",
+      "weekly_summary": "09:30",
+      "listen_list": "08:30"
+     },
+     "report_channels": {
+      "default": [
+       "dashboard_inbox"
+      ],
+      "telecaller": [
+       "app"
+      ]
+     },
+     "alert_thresholds": {
+      "missed_return": {
+       "green_max_min": 10,
+       "yellow_max_min": 60
+      },
+      "daily_calls_vs_target": {
+       "green_min_pct": 100,
+       "yellow_min_pct": 70
+      },
+      "idle": {
+       "gap_min": 15,
+       "green_max_min": 30,
+       "yellow_max_min": 60
+      },
+      "recording_capture": {
+       "green_min_pct": 95,
+       "yellow_min_pct": 85
+      },
+      "speed_to_lead": {
+       "green_max_min": 5,
+       "yellow_max_min": 30
+      },
+      "heartbeat_silence_min": 30,
+      "short_call_seconds": 10
+     },
+     "auto_reassign": {
+      "enabled": false,
+      "days": 7,
+      "rule": "round_robin"
+     },
+     "recording_consent_line": "This call may be recorded for quality and training purposes.",
+     "default_targets": {
+      "calls_made": 100
+     },
+     "leaderboard_metric": "connected"
+    }
+   }
+  }
+ },
+ "patch /api/v1/org/teams/{team_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "name": "Team Alpha",
+    "manager_id": "14d2c7d6-77dc-491c-85aa-29023ac71028"
+   },
+   "response": {
+    "id": "c673f4f2-6540-42b0-a332-a428baf4fe02",
+    "name": "Team Alpha",
+    "manager_id": "14d2c7d6-77dc-491c-85aa-29023ac71028"
+   }
+  }
+ },
+ "patch /api/v1/org/users/{user_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "team_id": "aeb89aaa-fd98-4932-966d-7df1c9cfb42c"
+   },
+   "response": {
+    "id": "521a9798-e69f-4d68-a80f-dd90641be4f5",
+    "tenant_id": "9fb4c64f-c470-4319-a562-1920a648ac3b",
+    "name": "Ravi",
+    "email": "telecaller-521a9798@test.in",
+    "phone": null,
+    "role": "telecaller",
+    "sub_role": null,
+    "team_id": "aeb89aaa-fd98-4932-966d-7df1c9cfb42c",
+    "manager_id": "235502a9-ae70-4e7c-b43f-c7dc5ad522fb",
+    "status": "active",
+    "must_change_password": false,
+    "two_factor_enabled": false,
+    "work_sim_number": "+919800000001",
+    "language": null,
+    "last_login_at": null
+   }
+  }
+ },
+ "post /api/v1/admin/device-models": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "manufacturer": "Nothing",
+    "model": "Phone (2a)",
+    "recording_paths": [
+     "Recordings/Call"
+    ],
+    "filename_patterns": [
+     ".*(?P<number>\\+?\\d{10,13}).*\\.m4a$"
+    ],
+    "notes": "Nothing OS dialer"
+   },
+   "response": {
+    "id": "116f7811-71a2-4c78-881b-dd3f30751c4a",
+    "manufacturer": "Nothing",
+    "model": "Phone (2a)",
+    "recording_paths": [
+     "Recordings/Call"
+    ],
+    "filename_patterns": [
+     ".*(?P<number>\\+?\\d{10,13}).*\\.m4a$"
+    ],
+    "notes": "Nothing OS dialer",
+    "is_supported": true
+   }
+  }
+ },
+ "post /api/v1/admin/releases": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "version_code": 5,
+    "version_name": "1.0.5",
+    "apk_s3_key": "apk/5-1.0.5.apk",
+    "min_supported": 1
+   },
+   "response": {
+    "id": "9d1f5d3c-aed3-4c3d-9721-595b4bb7dc84",
+    "version_code": 5,
+    "version_name": "1.0.5",
+    "apk_s3_key": "apk/5-1.0.5.apk",
+    "min_supported": 1,
+    "force_update": false,
+    "notes": null,
+    "published": true,
+    "created_at": "2026-12-17T04:15:45.458678+00:00",
+    "devices_total": 0,
+    "devices_updated": 0,
+    "devices_updated_pct": null
+   }
+  }
+ },
+ "post /api/v1/admin/releases/upload-url": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "version_code": 5,
+    "version_name": "1.0.5"
+   },
+   "response": {
+    "url": "http://loc...",
+    "method": "PUT",
+    "headers": {
+     "Content-Type": "application/vnd.android.package-archive"
+    },
+    "s3_key": "apk/5-1.0.5.apk",
+    "expires_in": 900
+   }
+  }
+ },
+ "post /api/v1/admin/super-admins": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Ops Two",
+    "email": "ops2@menntun.in"
+   },
+   "response": {
+    "user": {
+     "id": "4a63e373-56b8-460b-9b9d-8920a57bef3f",
+     "tenant_id": null,
+     "name": "Ops Two",
+     "email": "ops2@menntun.in",
+     "phone": null,
+     "role": "super_admin",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": true,
+     "two_factor_enabled": false,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": null
+    },
+    "temporary_password": "n6swsmuw!%...",
+    "temporary_password_expires_at": "2026-12-24...",
+    "note": "Shown once. Share it with the user directly; it cannot be retrieved again."
+   }
+  }
+ },
+ "post /api/v1/admin/support-access": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "tenant_id": "1b8ccd25-bd62-4a85-9daf-91a1d5c31691",
+    "reason": "Missing recordings issue",
+    "hours": 2
+   },
+   "response": {
+    "id": "ec157564-1f97-4b13-8419-361aa300baa3",
+    "tenant_id": "1b8ccd25-bd62-4a85-9daf-91a1d5c31691",
+    "super_admin_id": "c55a078e-d252-4b74-b118-f5de11532830",
+    "granted_by": null,
+    "reason": "Missing recordings issue",
+    "requested_hours": 2,
+    "status": "pending",
+    "starts_at": null,
+    "ends_at": null,
+    "revoked_at": null,
+    "active": false
+   }
+  }
+ },
+ "post /api/v1/admin/tenants": {
+  "error": {
+   "status": 403,
+   "request": {
+    "name": "X",
+    "owner": {
+     "name": "o",
+     "email": "o@x.in"
+    }
+   },
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Support role is read-only on tenant health",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Acme Realty",
+    "plan": "pro",
+    "seats_paid": 5,
+    "trial_days": 14,
+    "owner": {
+     "name": "Asha",
+     "email": "asha@acme.in",
+     "phone": "9812345678"
+    }
+   },
+   "response": {
+    "tenant": {
+     "id": "0c122500-82fa-4d52-a385-79a87ec0e821",
+     "name": "Acme Realty",
+     "legal_name": null,
+     "gst_number": null,
+     "address": null,
+     "timezone": "Asia/Kolkata",
+     "summary_language": "hinglish",
+     "working_hours": {
+      "mon": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "tue": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "wed": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "thu": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "fri": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "sat": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": false
+      },
+      "sun": {
+       "start": "09:30",
+       "end": "18:30",
+       "off": true
+      }
+     },
+     "plan": "pro",
+     "seats_paid": 5,
+     "trial_ends_at": "2026-12-31T04:16:31.922415+00:00",
+     "renewal_date": null,
+     "status": "trial",
+     "health_tag": null,
+     "settings": {},
+     "ai_minutes_cap": null,
+     "exit_requested_at": null,
+     "exit_delete_after": null,
+     "created_at": "2026-12-17T04:16:31.914075+00:00"
+    },
+    "owner": {
+     "id": "e5390569-af83-4dc8-b090-9f5a4e102d7b",
+     "tenant_id": "0c122500-82fa-4d52-a385-79a87ec0e821",
+     "name": "Asha",
+     "email": "asha@acme.in",
+     "phone": "+919812345678",
+     "role": "client_admin",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": true,
+     "two_factor_enabled": false,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": null
+    },
+    "owner_temporary_password": "9DtgpS%j+I...",
+    "temporary_password_expires_at": "2026-12-24...",
+    "note": "Shown once. Share it with the user directly; it cannot be retrieved again."
+   }
+  }
+ },
+ "post /api/v1/admin/tenants/{tenant_id}/close": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "reason": "left"
+   },
+   "response": {
+    "id": "c8f0104c-2ebd-46ef-bd2a-2e34aa079d48",
+    "name": "Acme Realty",
+    "legal_name": null,
+    "gst_number": null,
+    "address": null,
+    "timezone": "Asia/Kolkata",
+    "summary_language": "hinglish",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "plan": "pro",
+    "seats_paid": 10,
+    "trial_ends_at": null,
+    "renewal_date": null,
+    "status": "closed",
+    "health_tag": null,
+    "settings": {},
+    "ai_minutes_cap": null,
+    "exit_requested_at": null,
+    "exit_delete_after": null,
+    "created_at": "2026-12-17T04:16:32.337771+00:00"
+   }
+  }
+ },
+ "post /api/v1/admin/tenants/{tenant_id}/exit": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "export_job_id": "20c32a31-961b-4d57-9992-55d8ff12f48a",
+    "delete_after": "2027-01-16T04:15:45.500177+00:00"
+   }
+  }
+ },
+ "post /api/v1/admin/tenants/{tenant_id}/payments": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "amount": 29970,
+    "date": "2026-12-17",
+    "mode": "cheque",
+    "reference": "CHQ-1"
+   },
+   "response": {
+    "id": "5937ea3f-680d-4cd9-a41f-663e9a5a6af5",
+    "amount": "29970",
+    "date": "2026-12-17",
+    "mode": "cheque",
+    "reference": "CHQ-1",
+    "recorded_by": "0d16e5aa-3009-4313-911f-09c05d5ac81c",
+    "created_at": "2026-12-17T04:16:06.684339+00:00"
+   }
+  }
+ },
+ "post /api/v1/admin/tenants/{tenant_id}/reactivate": {
+  "ok": {
+   "status": 200,
+   "request": {},
+   "response": {
+    "id": "c8f0104c-2ebd-46ef-bd2a-2e34aa079d48",
+    "name": "Acme Realty",
+    "legal_name": null,
+    "gst_number": null,
+    "address": null,
+    "timezone": "Asia/Kolkata",
+    "summary_language": "hinglish",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "plan": "pro",
+    "seats_paid": 10,
+    "trial_ends_at": null,
+    "renewal_date": null,
+    "status": "active",
+    "health_tag": null,
+    "settings": {},
+    "ai_minutes_cap": null,
+    "exit_requested_at": null,
+    "exit_delete_after": null,
+    "created_at": "2026-12-17T04:16:32.337771+00:00"
+   }
+  }
+ },
+ "post /api/v1/admin/tenants/{tenant_id}/suspend": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "reason": "unpaid"
+   },
+   "response": {
+    "id": "2770425d-107c-4833-a6ed-e1071bd45e80",
+    "name": "Acme Realty",
+    "legal_name": null,
+    "gst_number": null,
+    "address": null,
+    "timezone": "Asia/Kolkata",
+    "summary_language": "hinglish",
+    "working_hours": {
+     "fri": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "mon": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sat": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "sun": {
+      "end": "18:30",
+      "off": true,
+      "start": "09:30"
+     },
+     "thu": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "tue": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     },
+     "wed": {
+      "end": "18:30",
+      "off": false,
+      "start": "09:30"
+     }
+    },
+    "plan": "pro",
+    "seats_paid": 10,
+    "trial_ends_at": null,
+    "renewal_date": "2026-12-15",
+    "status": "suspended",
+    "health_tag": null,
+    "settings": {},
+    "ai_minutes_cap": null,
+    "exit_requested_at": null,
+    "exit_delete_after": null,
+    "created_at": "2026-12-17T04:16:05.995243+00:00"
+   }
+  }
+ },
+ "post /api/v1/admin/users/{user_id}/reset-password": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "user_id": "1f3c6e16-59ca-43a4-956e-cb40b1448bec",
+    "email": "client_admin-1f3c6e16@test.in",
+    "temporary_password": "yf6xK!g!=Q...",
+    "temporary_password_expires_at": "2026-12-24...",
+    "note": "Shown once. Share it with the user directly; it cannot be retrieved again."
+   }
+  }
+ },
+ "post /api/v1/app/attendance/check-in": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "lat": 1,
+    "lng": 2
+   },
+   "response": {
+    "date": "2026-12-17",
+    "checkin_at": "2026-12-18T05:00:00+00:00",
+    "checkout_at": null
+   }
+  }
+ },
+ "post /api/v1/app/attendance/check-out": {
+  "ok": {
+   "status": 200,
+   "request": {},
+   "response": {
+    "date": "2026-12-17",
+    "checkin_at": "2026-12-18T05:00:00+00:00",
+    "checkout_at": "2026-12-18T05:00:00+00:00"
+   }
+  }
+ },
+ "post /api/v1/app/bookings": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "booking_value": 6500000
+   },
+   "response": {
+    "id": "c22a941c-69a9-4226-930d-ec49a638cb27",
+    "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+    "user": null,
+    "project_id": null,
+    "unit": null,
+    "booking_value": 6500000.0,
+    "booked_on": "2026-12-17",
+    "commission_amount": 0.0,
+    "cancelled": false,
+    "colour": "green",
+    "colour_reason": "Booked"
+   }
+  }
+ },
+ "post /api/v1/app/calls/sync": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "calls": [
+     {
+      "device_call_id": "cl-1",
+      "number": "9876500111",
+      "direction": "outgoing",
+      "subscription_id": "2",
+      "sim_slot": 1,
+      "started_at": "2026-12-17T03:15:46.896830+00:00",
+      "duration": 90,
+      "ring_seconds": 5
+     }
+    ]
+   },
+   "response": {
+    "accepted": 1,
+    "duplicates": 0,
+    "rejected": [],
+    "calls": [
+     {
+      "device_call_id": "cl-1",
+      "call_id": "104f4812-29d3-4205-ae40-8b610629b053",
+      "lead_id": null,
+      "recording_expected": true,
+      "duplicate": false
+     }
+    ],
+    "server_time": "2026-12-17T04:15:46.899669+00:00"
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": {
+    "calls": []
+   },
+   "response": {
+    "error": {
+     "code": "consent_required",
+     "message": "Please read and accept what Diala tracks before continuing",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/app/calls/{call_id}/outcome": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "status": "Interested",
+    "fields": {
+     "bhk": "2"
+    }
+   },
+   "response": {
+    "call_id": "cd7b28dc-b213-430c-8ab0-3f5435a69f3f",
+    "result_tag": null,
+    "lead": {
+     "id": "a31550d0-661d-4344-8a0f-0494ccfb58fb",
+     "name": "Rahul Sharma",
+     "phone": "+919876500001",
+     "alt_phone": null,
+     "email": null,
+     "source": null,
+     "campaign": null,
+     "project_id": null,
+     "owner_id": "29cb3941-fd18-40ca-99a6-59b2f85fc662",
+     "owner": null,
+     "status": "Interested",
+     "temperature": null,
+     "lost_reason": null,
+     "is_shared": false,
+     "archived": false,
+     "hot_flag": false,
+     "created_via": "outgoing_call",
+     "first_contact_at": null,
+     "last_contact_at": null,
+     "next_followup_at": null,
+     "created_at": "2026-12-17T04:15:57.142129+00:00",
+     "colour": "blue",
+     "colour_reason": "Status: Interested"
+    },
+    "followup": null,
+    "ai_suggestion": {
+     "status": "Site visit scheduled",
+     "summary": "Deep summary",
+     "hot_lead": false,
+     "next_step": "Site visit Saturday 11am",
+     "sentiment": "positive",
+     "objections": [
+      "Price is high",
+      "Location far"
+     ],
+     "temperature": "hot",
+     "generated_by": "Diala AI",
+     "low_confidence": false,
+     "customer_intent": "Buy 2BHK for self use",
+     "next_followup_at": "2026-12-19T11:00:00+05:30",
+     "field_suggestions": {
+      "bhk": "2",
+      "budget_max": 7500000.0,
+      "budget_text": "75 lakh",
+      "location_pref": "Wakad"
+     },
+     "suggested_result_tag": "Connected",
+     "site_visit_requested_at": "2026-12-19T11:00:00+05:30"
+    },
+    "ai_status": "done"
+   }
+  }
+ },
+ "post /api/v1/app/consent": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "text_version": "v1"
+   },
+   "response": {
+    "accepted": true,
+    "version": "v1"
+   }
+  }
+ },
+ "post /api/v1/app/followups": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "lead_id": "910125e9-b4bc-4af5-805f-8a1383fdc642",
+    "due_at": "2026-12-17T15:00:00+05:30"
+   },
+   "response": {
+    "id": "6a805995-72f1-47dd-a3e8-73c2b490907e",
+    "lead_id": "910125e9-b4bc-4af5-805f-8a1383fdc642",
+    "lead_name": "Cust",
+    "lead_phone": "+919876500001",
+    "user_id": "b270cc3c-f535-4059-83d4-b9e7d680b51a",
+    "user": null,
+    "type": "call",
+    "due_at": "2026-12-17T15:00:00+05:30",
+    "status": "due",
+    "done_at": null,
+    "delay_minutes": null,
+    "note": null,
+    "colour": "yellow",
+    "colour_reason": "Due today"
+   }
+  }
+ },
+ "post /api/v1/app/followups/{followup_id}/complete": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "6a805995-72f1-47dd-a3e8-73c2b490907e",
+    "lead_id": "910125e9-b4bc-4af5-805f-8a1383fdc642",
+    "lead_name": null,
+    "lead_phone": null,
+    "user_id": "b270cc3c-f535-4059-83d4-b9e7d680b51a",
+    "user": null,
+    "type": "call",
+    "due_at": "2026-12-17T09:30:00+00:00",
+    "status": "done_late",
+    "done_at": "2026-12-17T10:30:00+00:00",
+    "delay_minutes": 60,
+    "note": null,
+    "colour": "yellow",
+    "colour_reason": "Done 60 min late"
+   }
+  }
+ },
+ "post /api/v1/app/followups/{followup_id}/reschedule": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "due_at": "2026-12-18T04:16:50.167572+00:00"
+   },
+   "response": {
+    "id": "2bc86c8e-1467-41de-839b-cad0efc1f3b1",
+    "lead_id": "628ffc55-e590-4dc4-a242-c1cde2024e25",
+    "lead_name": null,
+    "lead_phone": null,
+    "user_id": "b4ae8059-4963-411f-9c88-46dcd30a3bb3",
+    "user": null,
+    "type": "call",
+    "due_at": "2026-12-18T04:16:50.167572+00:00",
+    "status": "due",
+    "done_at": null,
+    "delay_minutes": null,
+    "note": null,
+    "colour": "blue",
+    "colour_reason": "Scheduled"
+   }
+  }
+ },
+ "post /api/v1/app/heartbeat": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "app_version": 120
+   },
+   "response": {
+    "server_time": "2026-12-17T04:16:10.265103+00:00",
+    "next_heartbeat_seconds": 900,
+    "tamper_flags": [],
+    "setup_passed": false
+   }
+  }
+ },
+ "post /api/v1/app/inbox/read": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "marked": 0
+   }
+  }
+ },
+ "post /api/v1/app/leads": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Cust",
+    "phone": "9876500001"
+   },
+   "response": {
+    "id": "910125e9-b4bc-4af5-805f-8a1383fdc642",
+    "name": "Cust",
+    "phone": "+919876500001",
+    "alt_phone": null,
+    "email": null,
+    "source": null,
+    "campaign": null,
+    "project_id": null,
+    "owner_id": "b270cc3c-f535-4059-83d4-b9e7d680b51a",
+    "owner": null,
+    "status": "New",
+    "temperature": null,
+    "lost_reason": null,
+    "is_shared": false,
+    "archived": false,
+    "hot_flag": false,
+    "created_via": "manual",
+    "first_contact_at": null,
+    "last_contact_at": null,
+    "next_followup_at": null,
+    "created_at": "2026-12-17T04:30:00+00:00",
+    "colour": "blue",
+    "colour_reason": "New lead, not contacted yet",
+    "budget_min": null,
+    "budget_max": null,
+    "bhk": null,
+    "purpose": null,
+    "location_pref": null,
+    "custom": {},
+    "opted_out": false,
+    "source_history": [
+     {
+      "source": null,
+      "campaign": null,
+      "via": "manual",
+      "at": "2026-12-17T04:30:00+00:00"
+     }
+    ],
+    "best_time_to_call": null,
+    "merged_into_existing": false
+   }
+  }
+ },
+ "post /api/v1/app/recordings/complete": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "call_id": "ef3db3be-3695-498f-9563-23c2dae5c955",
+    "s3_key": "t/2a7226c6-a1d1-4f6a-ba14-7ba513c53adb/rec/2026/12/17/c3f8e80a-b131-42eb-af56-2b6813e395b4/ef3db3be-3695-498f-9563-23c2dae5c955-7e1fcb94.m4a",
+    "size_bytes": 3,
+    "duration_seconds": 30,
+    "file_name": "a.m4a",
+    "file_timestamp": "2026-12-17T03:55:50.774213+00:00"
+   },
+   "response": {
+    "call_id": "ef3db3be-3695-498f-9563-23c2dae5c955",
+    "matched": true,
+    "matched_by": "call_id",
+    "ai_status": "not_eligible"
+   }
+  },
+  "error": {
+   "status": 409,
+   "request": {
+    "s3_key": "t/1c005048-9756-4ebc-a07f-bb1da08a4b25/rec/2026/12/17/51310626-4abe-47e0-885f-75f311e41662/eb2c89b5-734b-4d03-9301-ec71774b80a7-f4b89b3c.m4a",
+    "size_bytes": 1,
+    "duration_seconds": 5,
+    "file_name": "x.m4a",
+    "file_timestamp": "2026-12-17T04:46:47.919108+00:00"
+   },
+   "response": {
+    "error": {
+     "code": "recording_unmatched",
+     "message": "No call matches this recording (number and time)",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/app/recordings/unmatched": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "file_name": "rec_unknown.m4a",
+    "file_timestamp": "2026-12-17T04:15:46.890616+00:00",
+    "reason": "no call"
+   },
+   "response": {
+    "id": "637ce9d7-3a8f-48e3-b8a9-5058940e583e",
+    "recorded": true
+   }
+  }
+ },
+ "post /api/v1/app/recordings/upload-url": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "call_id": "ef3db3be-3695-498f-9563-23c2dae5c955",
+    "file_name": "a.m4a",
+    "content_type": "audio/mp4",
+    "size_bytes": 3
+   },
+   "response": {
+    "url": "http://loc...",
+    "method": "PUT",
+    "headers": {
+     "Content-Type": "audio/mp4"
+    },
+    "s3_key": "t/2a7226c6-a1d1-4f6a-ba14-7ba513c53adb/rec/2026/12/17/c3f8e80a-b131-42eb-af56-2b6813e395b4/ef3db3be-3695-498f-9563-23c2dae5c955-7e1fcb94.m4a",
+    "expires_in": 900
+   }
+  }
+ },
+ "post /api/v1/app/setup-check": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "permissions": {
+     "call_log": true,
+     "phone_state": true,
+     "storage": true,
+     "contacts": true
+    },
+    "recorder_enabled": true,
+    "battery_optimisation_off": true,
+    "autostart_ok": true,
+    "work_sim_detected": true,
+    "test_recording_found": true
+   },
+   "response": {
+    "passed": true,
+    "failed_checks": [],
+    "setup_passed_at": "2026-12-17T04:15:46.876393+00:00"
+   }
+  }
+ },
+ "post /api/v1/app/site-visits": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "scheduled_at": "2026-12-17T06:15:46.960660+00:00"
+   },
+   "response": {
+    "id": "a4ea9842-cf2b-47fd-84ce-a7be8dcaaac1",
+    "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "lead_name": null,
+    "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+    "project_id": null,
+    "scheduled_at": "2026-12-17T06:15:46.960660+00:00",
+    "checkin_at": null,
+    "checkin_lat": null,
+    "checkin_lng": null,
+    "has_photo": false,
+    "outcome": null,
+    "outcome_note": null,
+    "colour": "blue",
+    "colour_reason": "Scheduled"
+   }
+  }
+ },
+ "post /api/v1/app/site-visits/{visit_id}/checkin": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "lat": 18.5913,
+    "lng": 73.7389,
+    "photo_s3_key": "t/07c0f534-e25e-4345-909e-8f454278c190/visits/b11fcf8f-8e50-4336-ae71-3955c6e3fb6b/028fde0f.jpg"
+   },
+   "response": {
+    "id": "b11fcf8f-8e50-4336-ae71-3955c6e3fb6b",
+    "lead_id": "f255e15c-2158-4a6b-98ee-a2c37620c2f9",
+    "lead_name": null,
+    "user_id": "5ce7e3d6-daf2-42c1-ad7c-686d4984aefe",
+    "project_id": null,
+    "scheduled_at": "2026-12-17T05:16:50.493844+00:00",
+    "checkin_at": "2026-12-17T04:16:50.526242+00:00",
+    "checkin_lat": 18.5913,
+    "checkin_lng": 73.7389,
+    "has_photo": true,
+    "outcome": null,
+    "outcome_note": null,
+    "colour": "green",
+    "colour_reason": "Visit done"
+   }
+  }
+ },
+ "post /api/v1/app/site-visits/{visit_id}/outcome": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "outcome": "negotiation",
+    "note": "Wants 2% discount",
+    "next_followup_at": "2026-12-18T04:15:46.976589+00:00"
+   },
+   "response": {
+    "id": "a4ea9842-cf2b-47fd-84ce-a7be8dcaaac1",
+    "lead_id": "011862ad-62f1-44a5-a75e-7d570cbc5340",
+    "lead_name": null,
+    "user_id": "2c6d514d-7a8a-44d5-85c6-c09e4ac5477e",
+    "project_id": null,
+    "scheduled_at": "2026-12-17T06:15:46.960660+00:00",
+    "checkin_at": null,
+    "checkin_lat": null,
+    "checkin_lng": null,
+    "has_photo": false,
+    "outcome": "negotiation",
+    "outcome_note": "Wants 2% discount",
+    "colour": "blue",
+    "colour_reason": "Scheduled"
+   }
+  }
+ },
+ "post /api/v1/app/site-visits/{visit_id}/photo-upload-url": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "url": "http://loc...",
+    "method": "PUT",
+    "headers": {
+     "Content-Type": "image/jpeg"
+    },
+    "s3_key": "t/07c0f534-e25e-4345-909e-8f454278c190/visits/b11fcf8f-8e50-4336-ae71-3955c6e3fb6b/028fde0f.jpg",
+    "expires_in": 900
+   }
+  }
+ },
+ "post /api/v1/auth/2fa/setup": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "otpauth_uri": "otpauth://...",
+    "secret": "VQOTYLER7V...",
+    "qr_svg_base64": "PD94bWwgdm..."
+   }
+  }
+ },
+ "post /api/v1/auth/2fa/verify": {
+  "error": {
+   "status": 400,
+   "request": {
+    "code": "000000"
+   },
+   "response": {
+    "error": {
+     "code": "invalid_two_factor_code",
+     "message": "That code is not valid",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": {
+    "code": "935656"
+   },
+   "response": {
+    "access_token": "eyJhbGciOi...",
+    "refresh_token": "iSjjpd3zpL...",
+    "token_type": "bearer",
+    "expires_in": 900,
+    "refresh_expires_in": 43200,
+    "must_change_password": false,
+    "two_factor_setup_required": false,
+    "backup_codes": [
+     "gt013esw",
+     "za1ep97r"
+    ]
+   }
+  }
+ },
+ "post /api/v1/auth/device/register": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "model": "Redmi 13C",
+    "app_version": 100
+   },
+   "response": {
+    "device_id": "dev-1",
+    "status": "active",
+    "setup_passed": true
+   }
+  }
+ },
+ "post /api/v1/auth/login": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "email": "super_admin-4b630c7a@test.in",
+    "password": "Str0ng#Pas...",
+    "client": "web",
+    "totp_code": "804740"
+   },
+   "response": {
+    "access_token": "eyJhbGciOi...",
+    "refresh_token": "elw2HDmEXy...",
+    "token_type": "bearer",
+    "expires_in": 900,
+    "refresh_expires_in": 43200,
+    "must_change_password": false,
+    "two_factor_setup_required": false,
+    "user": {
+     "id": "4b630c7a-f445-4ad9-9ed1-db91b4bdb104",
+     "tenant_id": null,
+     "name": "super_admin 4b63",
+     "email": "super_admin-4b630c7a@test.in",
+     "phone": null,
+     "role": "super_admin",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": false,
+     "two_factor_enabled": true,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": "2026-12-17T04:15:45.238444+00:00"
+    }
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": {
+    "email": "telecaller-c33425f6@test.in",
+    "password": "Str0ng#Pas...",
+    "client": "app",
+    "device_id": "p2"
+   },
+   "response": {
+    "error": {
+     "code": "device_change_pending",
+     "message": "This is a new phone. Your admin needs to approve it before you can sign in.",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/auth/logout": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "refresh_token": "wYWORAvCOh..."
+   },
+   "response": {
+    "ok": true
+   }
+  }
+ },
+ "post /api/v1/auth/password/change": {
+  "error": {
+   "status": 400,
+   "request": {
+    "current_password": "NSp6y55DR4...",
+    "new_password": "password"
+   },
+   "response": {
+    "error": {
+     "code": "weak_password",
+     "message": "Password is too common",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": {
+    "current_password": "NSp6y55DR4...",
+    "new_password": "My-own-Pas..."
+   },
+   "response": {
+    "access_token": "eyJhbGciOi...",
+    "refresh_token": "XfYLjjXmtd...",
+    "token_type": "bearer",
+    "expires_in": 900,
+    "refresh_expires_in": 43200,
+    "must_change_password": false,
+    "two_factor_setup_required": false
+   }
+  }
+ },
+ "post /api/v1/auth/refresh": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "refresh_token": "JDSFFMBjHG..."
+   },
+   "response": {
+    "access_token": "eyJhbGciOi...",
+    "refresh_token": "bXW3H_3d3F...",
+    "token_type": "bearer",
+    "expires_in": 900,
+    "refresh_expires_in": 43200,
+    "must_change_password": false,
+    "two_factor_setup_required": false
+   }
+  },
+  "error": {
+   "status": 401,
+   "request": {
+    "refresh_token": "JDSFFMBjHG..."
+   },
+   "response": {
+    "error": {
+     "code": "refresh_token_reused",
+     "message": "Please sign in again",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/org/alerts/{alert_id}/acknowledge": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "2a031429-2a5a-4d97-8dcd-540441b08e02",
+    "type": "missed_call_not_returned",
+    "severity": "red",
+    "colour": "red",
+    "colour_reason": "Missed call not returned in 60 min",
+    "message": "Diala noticed Sita has not returned +91******0003's missed call for 65 minutes.",
+    "status": "acknowledged",
+    "user_id": "3f3d7f84-1b60-404a-9add-7089ac6a1129",
+    "user": null,
+    "lead_id": "de61a401-b5aa-4936-8bb6-256bb50b53a7",
+    "call_id": "9cbb4a32-7ed5-4044-a895-1dfe4db5b211",
+    "created_at": "2026-12-17T04:15:51.812510+00:00",
+    "acknowledged_at": "2026-12-17T04:15:51.952237+00:00",
+    "resolved_at": null
+   }
+  }
+ },
+ "post /api/v1/org/alerts/{alert_id}/resolve": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "2a031429-2a5a-4d97-8dcd-540441b08e02",
+    "type": "missed_call_not_returned",
+    "severity": "red",
+    "colour": "red",
+    "colour_reason": "Missed call not returned in 60 min",
+    "message": "Diala noticed Sita has not returned +91******0003's missed call for 65 minutes.",
+    "status": "resolved",
+    "user_id": "3f3d7f84-1b60-404a-9add-7089ac6a1129",
+    "user": null,
+    "lead_id": "de61a401-b5aa-4936-8bb6-256bb50b53a7",
+    "call_id": "9cbb4a32-7ed5-4044-a895-1dfe4db5b211",
+    "created_at": "2026-12-17T04:15:51.812510+00:00",
+    "acknowledged_at": "2026-12-17T04:15:51.952237+00:00",
+    "resolved_at": "2026-12-17T04:15:51.962412+00:00"
+   }
+  }
+ },
+ "post /api/v1/org/bookings": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "lead_id": "44c57851-45ba-46bb-ad43-96fae834573f",
+    "booking_value": 9000000,
+    "unit": "B-1204"
+   },
+   "response": {
+    "id": "275216b8-e655-40d4-8f1f-dd8c0e63dc62",
+    "lead_id": "44c57851-45ba-46bb-ad43-96fae834573f",
+    "user_id": "61712c7e-0809-4875-9eac-39a935ef5635",
+    "user": null,
+    "project_id": null,
+    "unit": "B-1204",
+    "booking_value": 9000000.0,
+    "booked_on": "2026-12-17",
+    "commission_amount": 0.0,
+    "cancelled": false,
+    "colour": "green",
+    "colour_reason": "Booked"
+   }
+  }
+ },
+ "post /api/v1/org/calls/{call_id}/transcript": {
+  "error": {
+   "status": 402,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "plan_required",
+     "message": "Diala AI is part of the Pro plan",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 202,
+   "request": null,
+   "response": {
+    "call_id": "cd7b28dc-b213-430c-8ab0-3f5435a69f3f",
+    "status": "queued"
+   }
+  }
+ },
+ "post /api/v1/org/device-requests/{request_id}/approve": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "1dbe7b59-9ab8-44c4-8d26-233fbd35ee83",
+    "status": "approved"
+   }
+  }
+ },
+ "post /api/v1/org/device-requests/{request_id}/reject": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "178b1376-7d3d-4f37-9f65-da0e48559b48",
+    "status": "rejected"
+   }
+  }
+ },
+ "post /api/v1/org/exit": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "export_job_id": "06a23ddf-eb6c-45ab-80c3-fb086fe72e20",
+    "delete_after": "2027-01-16T04:16:09.631690+00:00"
+   }
+  }
+ },
+ "post /api/v1/org/exports": {
+  "ok": {
+   "status": 202,
+   "request": {
+    "type": "bookings",
+    "format": "csv"
+   },
+   "response": {
+    "id": "50e5188e-b033-439b-b219-3a0afeb8472b",
+    "status": "queued"
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": {
+    "type": "calls"
+   },
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Your role cannot use this endpoint",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/org/holidays": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "date": "2027-01-26",
+    "name": "Republic Day"
+   },
+   "response": {
+    "date": "2027-01-26",
+    "name": "Republic Day"
+   }
+  }
+ },
+ "post /api/v1/org/inbox/read": {
+  "ok": {
+   "status": 200,
+   "request": {},
+   "response": {
+    "marked": 1
+   }
+  }
+ },
+ "post /api/v1/org/leads": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Idem",
+    "phone": "9876511122"
+   },
+   "response": {
+    "id": "81321a85-2598-4bc9-b198-eb3da614a6da",
+    "name": "Idem",
+    "phone": "+919876511122",
+    "alt_phone": null,
+    "email": null,
+    "source": null,
+    "campaign": null,
+    "project_id": null,
+    "owner_id": "38c58519-d643-40e4-ad3d-3a1961b0bff5",
+    "owner": "Ravi",
+    "status": "New",
+    "temperature": null,
+    "lost_reason": null,
+    "is_shared": false,
+    "archived": false,
+    "hot_flag": false,
+    "created_via": "manual",
+    "first_contact_at": null,
+    "last_contact_at": null,
+    "next_followup_at": null,
+    "created_at": "2026-12-17T04:16:13.274231+00:00",
+    "colour": "blue",
+    "colour_reason": "New lead, not contacted yet",
+    "budget_min": null,
+    "budget_max": null,
+    "bhk": null,
+    "purpose": null,
+    "location_pref": null,
+    "custom": {},
+    "opted_out": false,
+    "source_history": [
+     {
+      "source": null,
+      "campaign": null,
+      "via": "manual",
+      "at": "2026-12-17T04:16:13.274231+00:00"
+     }
+    ],
+    "best_time_to_call": null,
+    "merged_into_existing": false
+   }
+  },
+  "error": {
+   "status": 422,
+   "request": {
+    "phone": "12"
+   },
+   "response": {
+    "error": {
+     "code": "validation_error",
+     "message": "Some fields are invalid",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "phone"
+       ],
+       "msg": "String should have at least 6 characters",
+       "type": "string_too_short"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "post /api/v1/org/leads/archive": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "lead_ids": [
+     "511bb0c5-a7e7-4a37-be09-853be3782fa7"
+    ]
+   },
+   "response": {
+    "updated": 1
+   }
+  }
+ },
+ "post /api/v1/org/leads/bulk-assign": {
+  "error": {
+   "status": 403,
+   "request": {
+    "lead_ids": [
+     "511bb0c5-a7e7-4a37-be09-853be3782fa7",
+     "7070b632-a584-4ed5-b573-b1e2f5bff130"
+    ],
+    "user_id": "bd636b37-c5a7-4b81-a7f4-aaf1a7a285bf"
+   },
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Managers assign within their team only",
+     "details": null
+    }
+   }
+  },
+  "ok": {
+   "status": 200,
+   "request": {
+    "lead_ids": [
+     "511bb0c5-a7e7-4a37-be09-853be3782fa7",
+     "7070b632-a584-4ed5-b573-b1e2f5bff130"
+    ],
+    "user_id": "6fe822a7-1399-409d-b5a9-4a55243f1d7b"
+   },
+   "response": {
+    "requested": 2,
+    "found": 2,
+    "moved": 1
+   }
+  }
+ },
+ "post /api/v1/org/leads/import": {
+  "ok": {
+   "status": 202,
+   "request": null,
+   "response": {
+    "id": "26190329-f50d-47ef-a00d-fb974106f469",
+    "status": "queued"
+   }
+  },
+  "error": {
+   "status": 415,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "unsupported_file",
+     "message": "Upload a .csv or .xlsx file",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/org/notes": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "lead_id": "5eef261c-bc77-4613-9bfd-e5d2c4134005",
+    "call_id": "703c689d-c055-4113-bf90-2350eb237ce1",
+    "body": "@Ravi please call back",
+    "mentions": [
+     "5ff75144-fc52-480b-a191-97d503f4d19f"
+    ]
+   },
+   "response": {
+    "id": "7cea97df-5360-4aaa-ba38-b8dd8e3aeb3b",
+    "lead_id": "5eef261c-bc77-4613-9bfd-e5d2c4134005",
+    "call_id": "703c689d-c055-4113-bf90-2350eb237ce1",
+    "body": "@Ravi please call back",
+    "mentions": [
+     "5ff75144-fc52-480b-a191-97d503f4d19f"
+    ]
+   }
+  }
+ },
+ "post /api/v1/org/settings/commission-slabs": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Flat",
+    "rules": {
+     "type": "flat",
+     "amount": 5000
+    }
+   },
+   "response": {
+    "id": "a5147d59-3e6b-430e-ab74-c608b4fe2b6f",
+    "name": "Flat",
+    "rules": {
+     "type": "flat",
+     "amount": 5000
+    }
+   }
+  },
+  "error": {
+   "status": 400,
+   "request": {
+    "name": "bad",
+    "rules": {
+     "type": "weird"
+    }
+   },
+   "response": {
+    "error": {
+     "code": "invalid_commission_rules",
+     "message": "Commission rules are not valid",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/org/settings/custom-fields": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "facing",
+    "label": "Facing",
+    "field_type": "select",
+    "options": [
+     "East",
+     "West"
+    ]
+   },
+   "response": {
+    "id": "55d36dcc-59f1-46e7-996a-5d7708d65a47",
+    "name": "facing",
+    "label": "Facing",
+    "field_type": "select",
+    "options": [
+     "East",
+     "West"
+    ],
+    "order": 0
+   }
+  },
+  "error": {
+   "status": 422,
+   "request": {
+    "name": "Bad Name!",
+    "label": "x"
+   },
+   "response": {
+    "error": {
+     "code": "validation_error",
+     "message": "Some fields are invalid",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "name"
+       ],
+       "msg": "String should match pattern '^[a-z][a-z0-9_]{0,59}$'",
+       "type": "string_pattern_mismatch"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "post /api/v1/org/settings/lead-capture-keys": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "99acres",
+    "source": "99acres"
+   },
+   "response": {
+    "id": "47e3ac31-1d3f-4386-9bcb-05ec7a9e5a8e",
+    "name": "99acres",
+    "key_prefix": "dlc_2iAI_DEV",
+    "source": "99acres",
+    "default_project_id": null,
+    "assignment_rule": "round_robin",
+    "assign_user_id": null,
+    "active": true,
+    "last_used_at": null,
+    "api_key": "dlc_2iAI_D...",
+    "endpoint": "http://localhost:8000/api/v1/webhooks/leads/dlc_2iAI_DEVhOs4ckANAdx_ug6-EFLzti5e_-d6H7nH",
+    "note": "Shown once. Store it in your website / portal integration."
+   }
+  }
+ },
+ "post /api/v1/org/settings/lead-capture-keys/{key_id}/deactivate": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "47e3ac31-1d3f-4386-9bcb-05ec7a9e5a8e",
+    "name": "99acres",
+    "key_prefix": "dlc_2iAI_DEV",
+    "source": "99acres",
+    "default_project_id": null,
+    "assignment_rule": "round_robin",
+    "assign_user_id": null,
+    "active": false,
+    "last_used_at": null
+   }
+  }
+ },
+ "post /api/v1/org/settings/lead-capture-keys/{key_id}/rotate": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "d0e11f89-ba1f-454b-8b00-6d5a39a59b1d",
+    "name": "Website",
+    "key_prefix": "dlc_vjUbYWN9",
+    "source": "Website",
+    "default_project_id": null,
+    "assignment_rule": "fixed_user",
+    "assign_user_id": "053c5033-5f9a-4c9f-b5fa-23bf5e1346aa",
+    "active": true,
+    "last_used_at": "2026-12-17T04:16:45.654934+00:00",
+    "api_key": "dlc_vjUbYW...",
+    "endpoint": "http://localhost:8000/api/v1/webhooks/leads/dlc_vjUbYWN9HJr_0LCD_AG8ho_o5VH4yRn9Cg2RQmsX"
+   }
+  }
+ },
+ "post /api/v1/org/settings/lead-statuses": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "On hold",
+    "colour": "grey",
+    "order": 20
+   },
+   "response": {
+    "id": "ba59ae05-acbf-4602-902c-c08c5ba29151",
+    "name": "On hold",
+    "colour": "grey",
+    "order": 20,
+    "system": false,
+    "is_closed": false
+   }
+  }
+ },
+ "post /api/v1/org/settings/projects": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Green Acres"
+   },
+   "response": {
+    "id": "870459fc-3876-4a33-95e5-431be98a0a6b",
+    "name": "Green Acres",
+    "location": null,
+    "active": true
+   }
+  }
+ },
+ "post /api/v1/org/settings/suggestions": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "area": "targets",
+    "suggestion": "Raise daily calls to 120"
+   },
+   "response": {
+    "sent_to": 1
+   }
+  }
+ },
+ "post /api/v1/org/settings/tags": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "VIP",
+    "category": "custom",
+    "colour": "purple"
+   },
+   "response": {
+    "id": "f5ce406c-d333-4859-badc-858b0a9872bb",
+    "name": "VIP",
+    "colour": "purple",
+    "order": 0,
+    "system": false,
+    "category": "custom"
+   }
+  }
+ },
+ "post /api/v1/org/settings/targets": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "scope": "user",
+    "scope_id": "310a5432-1766-4e19-aae7-e3a675353c98",
+    "period": "month",
+    "metric": "bookings",
+    "value": 4,
+    "effective_from": "2026-12-01"
+   },
+   "response": {
+    "id": "7dcc13c5-df1b-45a7-b3c7-98fb3d70bafb",
+    "scope": "user",
+    "scope_id": "310a5432-1766-4e19-aae7-e3a675353c98",
+    "period": "month",
+    "metric": "bookings",
+    "value": 4.0,
+    "effective_from": "2026-12-01"
+   }
+  }
+ },
+ "post /api/v1/org/shared-customers/{event_id}/decide": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "decision": "handover"
+   },
+   "response": {
+    "id": "a4a5f319-12ec-4859-a9a9-e72f54b2770a",
+    "decision": "handover",
+    "owner_id": "f2d53ee7-01fc-4633-9d92-b6440a0b8565"
+   }
+  }
+ },
+ "post /api/v1/org/support-access/{grant_id}/decide": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "decision": "approve"
+   },
+   "response": {
+    "id": "ec157564-1f97-4b13-8419-361aa300baa3",
+    "super_admin_id": "c55a078e-d252-4b74-b118-f5de11532830",
+    "reason": "Missing recordings issue",
+    "requested_hours": 2,
+    "status": "approved",
+    "starts_at": "2026-12-17T04:16:33.963624+00:00",
+    "ends_at": "2026-12-17T06:16:33.963624+00:00",
+    "revoked_at": null
+   }
+  }
+ },
+ "post /api/v1/org/support-access/{grant_id}/revoke": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "id": "ec157564-1f97-4b13-8419-361aa300baa3",
+    "super_admin_id": "c55a078e-d252-4b74-b118-f5de11532830",
+    "reason": "Missing recordings issue",
+    "requested_hours": 2,
+    "status": "approved",
+    "starts_at": "2026-12-17T04:16:33.963624+00:00",
+    "ends_at": "2026-12-17T06:16:33.963624+00:00",
+    "revoked_at": "2026-12-17T04:16:33.984581+00:00"
+   }
+  }
+ },
+ "post /api/v1/org/teams": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "Z"
+   },
+   "response": {
+    "id": "a8f60667-1dbb-4fba-9711-23c646fd40b0",
+    "name": "Z",
+    "manager_id": null
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": {
+    "name": "Y"
+   },
+   "response": {
+    "error": {
+     "code": "tenant_suspended",
+     "message": "This account is suspended and read-only. Please contact Menntun.",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/org/users": {
+  "error": {
+   "status": 409,
+   "request": {
+    "name": "X",
+    "email": "x4@acme.in",
+    "role": "telecaller"
+   },
+   "response": {
+    "error": {
+     "code": "seat_limit_reached",
+     "message": "All 3 paid telecaller seats are in use. Ask Menntun to add seats.",
+     "details": {
+      "seats_paid": 3,
+      "seats_used": 3
+     }
+    }
+   }
+  },
+  "ok": {
+   "status": 201,
+   "request": {
+    "name": "X",
+    "email": "x4@acme.in",
+    "role": "telecaller"
+   },
+   "response": {
+    "user": {
+     "id": "5f87cdc2-91c7-4dc6-8f47-7980e2c8d0e0",
+     "tenant_id": "0a8dcaf8-07fe-42d4-830b-cd12b709d6a8",
+     "name": "X",
+     "email": "x4@acme.in",
+     "phone": null,
+     "role": "telecaller",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "active",
+     "must_change_password": true,
+     "two_factor_enabled": false,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": null
+    },
+    "temporary_password": "eewtvJw4wH...",
+    "temporary_password_expires_at": "2026-12-24...",
+    "note": "Shown once. Share it with the user directly; it cannot be retrieved again."
+   }
+  }
+ },
+ "post /api/v1/org/users/{user_id}/deactivate": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "reassign_to": "c1f71f91-deb7-4ece-842b-554999aa7bff"
+   },
+   "response": {
+    "user": {
+     "id": "af235d88-f3fa-4cd7-998a-12aec6d891d2",
+     "tenant_id": "05192a75-bab0-432f-9972-ef78a1bfbab8",
+     "name": "T0",
+     "email": "t0@seat.in",
+     "phone": null,
+     "role": "telecaller",
+     "sub_role": null,
+     "team_id": null,
+     "manager_id": null,
+     "status": "deactivated",
+     "must_change_password": true,
+     "two_factor_enabled": false,
+     "work_sim_number": null,
+     "language": null,
+     "last_login_at": null
+    },
+    "reassign_job": "queued",
+    "seat_freed": true
+   }
+  }
+ },
+ "post /api/v1/org/users/{user_id}/leave": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "date": "2026-12-30"
+   },
+   "response": {
+    "user_id": "a8c85e4f-c1d1-40af-a54e-473d0e547a7d",
+    "date": "2026-12-30",
+    "type": "leave"
+   }
+  }
+ },
+ "post /api/v1/org/users/{user_id}/reset-password": {
+  "ok": {
+   "status": 200,
+   "request": null,
+   "response": {
+    "user_id": "8f95e37c-bab1-4bf3-a29c-dd95ce9a753c",
+    "email": "telecaller-8f95e37c@test.in",
+    "temporary_password": "1XHeku%lUj...",
+    "temporary_password_expires_at": "2026-12-24...",
+    "note": "Shown once. Share it with the user directly; it cannot be retrieved again."
+   }
+  },
+  "error": {
+   "status": 403,
+   "request": null,
+   "response": {
+    "error": {
+     "code": "forbidden",
+     "message": "Client admins reset managers and telecallers; Menntun resets admins",
+     "details": null
+    }
+   }
+  }
+ },
+ "post /api/v1/webhooks/leads/{tenant_key}": {
+  "ok": {
+   "status": 201,
+   "request": {
+    "event_id": "web-1",
+    "name": "Priya",
+    "phone": "+91 98200 12345",
+    "budget": "60-75 lakh",
+    "bhk": "2",
+    "message": "call after 6"
+   },
+   "response": {
+    "lead_id": "6feecc68-4db3-4a14-82be-0f516e500b70",
+    "created": true,
+    "duplicate_event": false
+   }
+  },
+  "error": {
+   "status": 401,
+   "request": {
+    "event_id": "web-1",
+    "name": "Priya",
+    "phone": "+91 98200 12345",
+    "budget": "60-75 lakh",
+    "bhk": "2",
+    "message": "call after 6"
+   },
+   "response": {
+    "error": {
+     "code": "invalid_key",
+     "message": "Unknown lead-capture key",
+     "details": null
+    }
+   }
+  }
+ },
+ "put /api/v1/admin/device-models/{model_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "manufacturer": "Nothing",
+    "model": "Phone (2a)",
+    "recording_paths": [
+     "Recordings/Call",
+     "Call"
+    ],
+    "filename_patterns": [],
+    "is_supported": true
+   },
+   "response": {
+    "id": "116f7811-71a2-4c78-881b-dd3f30751c4a",
+    "manufacturer": "Nothing",
+    "model": "Phone (2a)",
+    "recording_paths": [
+     "Recordings/Call",
+     "Call"
+    ],
+    "filename_patterns": [],
+    "notes": null,
+    "is_supported": true
+   }
+  }
+ },
+ "put /api/v1/admin/tenants/{tenant_id}/subscription": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "plan": "basic",
+    "seats": 10,
+    "period_start": "2026-12-17",
+    "period_end": "2027-01-16",
+    "status": "active"
+   },
+   "response": {
+    "id": "429f9e70-98cf-4040-96c6-127bdca3e861",
+    "plan": "basic",
+    "seats": 10,
+    "period_start": "2026-12-17",
+    "period_end": "2027-01-16",
+    "amount_inr": "0",
+    "status": "active",
+    "notes": null
+   }
+  }
+ },
+ "put /api/v1/org/reports/preferences": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "report_type": "morning_brief_owner",
+    "channels": [
+     "dashboard_inbox",
+     "pdf"
+    ]
+   },
+   "response": {
+    "report_type": "morning_brief_owner",
+    "channels": [
+     "dashboard_inbox",
+     "pdf"
+    ],
+    "enabled": true
+   }
+  }
+ },
+ "put /api/v1/org/settings/commission-slabs/{slab_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "name": "Flat 6k",
+    "rules": {
+     "type": "flat",
+     "amount": 6000
+    }
+   },
+   "response": {
+    "id": "a5147d59-3e6b-430e-ab74-c608b4fe2b6f",
+    "name": "Flat 6k",
+    "rules": {
+     "type": "flat",
+     "amount": 6000
+    }
+   }
+  }
+ },
+ "put /api/v1/org/settings/projects/{project_id}": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "name": "Green Acres Phase 2",
+    "location": "Hinjewadi"
+   },
+   "response": {
+    "id": "870459fc-3876-4a33-95e5-431be98a0a6b",
+    "name": "Green Acres Phase 2",
+    "location": "Hinjewadi",
+    "active": true
+   }
+  }
+ },
+ "put /api/v1/org/users/{user_id}/work-sim": {
+  "ok": {
+   "status": 200,
+   "request": {
+    "work_sim_number": "9812300002",
+    "work_sim_subscription_id": "1"
+   },
+   "response": {
+    "id": "2fbdc1ad-1c92-4b7c-93f0-983affa9110b",
+    "tenant_id": "7c47869e-8500-4b8c-bd89-5a3dbb495b8b",
+    "name": "Sita",
+    "email": "telecaller-2fbdc1ad@test.in",
+    "phone": null,
+    "role": "telecaller",
+    "sub_role": null,
+    "team_id": "c673f4f2-6540-42b0-a332-a428baf4fe02",
+    "manager_id": "14d2c7d6-77dc-491c-85aa-29023ac71028",
+    "status": "active",
+    "must_change_password": false,
+    "two_factor_enabled": false,
+    "work_sim_number": "+919812300002",
+    "language": null,
+    "last_login_at": null
+   }
+  }
+ }
+}
