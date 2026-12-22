@@ -17,7 +17,7 @@ from app.models_calls import Call
 from app.models_leads import ExportJob
 from app.models_tenancy import Tenant
 from app.services.retention import run_retention
-from tests.conftest import app_ready, login, make_user
+from tests.conftest import app_ready, login, make_user, recent_today
 from tests.test_cp7_ingestion import _set_sim, entry
 
 UTC = timezone.utc
@@ -26,7 +26,7 @@ UTC = timezone.utc
 async def _calls_with_recordings(client, org, n=3):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(i, f"98765000{i:02d}", "outgoing", t0 + timedelta(minutes=i * 5), 60) for i in range(n)]})).json()
     ids = []

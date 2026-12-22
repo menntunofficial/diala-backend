@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.database import raw_session
 from app.services.reports import REPORTS, generate_for_tenant, render_pdf
 from app.utils.time import local_today
-from tests.conftest import app_ready, login
+from tests.conftest import app_ready, login, recent_today
 from tests.test_cp7_ingestion import _set_sim, entry
 
 UTC = timezone.utc
@@ -19,7 +19,7 @@ UTC = timezone.utc
 async def _activity(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500001", "outgoing", t0, 120), entry(2, "9876500002", "missed", t0, 0)]})
     return s

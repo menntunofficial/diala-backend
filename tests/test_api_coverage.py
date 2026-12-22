@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from tests.conftest import app_ready, login, make_user
+from tests.conftest import app_ready, login, make_user, recent_today
 from tests.test_cp7_ingestion import _set_sim, entry
 
 UTC = timezone.utc
@@ -120,7 +120,7 @@ async def test_app_misc_endpoints(client, org):
     r = await client.post("/api/v1/app/recordings/unmatched", headers=h, json={
         "file_name": "rec_unknown.m4a", "file_timestamp": datetime.now(UTC).isoformat(), "reason": "no call"})
     assert r.status_code == 201
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     await client.post("/api/v1/app/calls/sync", headers=h, json={"calls": [entry(1, "9876500111", "outgoing", t0, 90)]})
     leads = (await client.get("/api/v1/app/leads?untouched_days=1", headers=h)).json()
     leads = (await client.get("/api/v1/app/leads", headers=h)).json()
@@ -146,7 +146,7 @@ async def test_app_misc_endpoints(client, org):
 async def test_org_bookings_exports_calls_reports(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s["headers"],
                               json={"calls": [entry(1, "9876500222", "outgoing", t0, 90)]})).json()
     cid = sync["calls"][0]["call_id"]
