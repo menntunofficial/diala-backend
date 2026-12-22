@@ -31,6 +31,7 @@ from app.utils.time import in_working_hours, local_today, tz, utcnow
 RECORDING_MIN_SECONDS = 3
 CALLBACK_WINDOW_DAYS = 7
 MATCH_WINDOW_SECONDS = 90
+MAX_CALL_SECONDS = 4 * 3600  # longest call considered when matching a recording by its end time
 MAX_BATCH = 500
 
 
@@ -169,11 +170,15 @@ async def sync_calls(db: AsyncSession, ctx: Any, entries: list[SyncEntry]) -> di
             Call.recording_status))
         inserted = {r.device_call_id: r for r in res}
     dup_ids = [e.device_call_id for e, _, _ in rows if e.device_call_id not in inserted]
-    existing = {}
+    existing: dict[str, Any] = {}
+    updated = 0
     if dup_ids:
-        existing = {c.device_call_id: c for c in (await db.execute(select(
-            Call.id, Call.device_call_id, Call.lead_id, Call.recording_status).where(
-            Call.tenant_id == tenant.id, Call.device_id == device.id, Call.device_call_id.in_(dup_ids)))).all()}
+        existing = {c.device_call_id: c for c in (await db.execute(select(Call).where(
+            Call.tenant_id == tenant.id, Call.device_id == device.id, Call.device_call_id.in_(dup_ids)))).scalars()}
+        fresh = {e.device_call_id: (e, d) for e, _, d in rows if e.device_call_id in existing}
+        for dcid, (e, direction) in fresh.items():
+            if await _apply_call_log_update(db, tenant, existing[dcid], e, direction):
+                updated += 1
     for e, _, _ in rows:
         if e.device_call_id in inserted:
             r = inserted[e.device_call_id]
@@ -193,8 +198,41 @@ async def sync_calls(db: AsyncSession, ctx: Any, entries: list[SyncEntry]) -> di
         bucket = int(now.timestamp() // 2)
         ctx.extras.setdefault("after_commit", []).append(
             lambda: enqueue("process_calls", tid, uid, job_id=f"process_calls:{uid}:{bucket}"))
-    return {"accepted": len(inserted), "duplicates": len(dup_ids), "rejected": rejected, "calls": mapping,
-            "server_time": now.isoformat()}
+    if updated:
+        from app.services.metrics import invalidate_live
+        tid_ = tenant.id
+        day_ = local_today(tenant.timezone)
+        if hasattr(ctx, "extras"):
+            ctx.extras.setdefault("after_commit", []).append(lambda: invalidate_live(tid_, day_))
+    return {"accepted": len(inserted), "duplicates": len(dup_ids), "updated": updated, "rejected": rejected,
+            "calls": mapping, "server_time": now.isoformat()}
+
+
+async def _apply_call_log_update(db: AsyncSession, tenant: Tenant, call: Call, e: SyncEntry,
+                                 direction: Direction) -> bool:
+    """A re-sent call-log row whose duration / direction / ring time changed on the
+    phone (some dialers finalise the row after the call ends). The phone's call
+    log is the source of truth, so the stored call follows it. A result tag the
+    telecaller already chose is kept; only the automatic default follows."""
+    new_dur, new_ring = max(e.duration, 0), max(e.ring_seconds, 0)
+    if (call.duration_seconds == new_dur and call.direction == direction
+            and (call.ring_seconds or 0) == new_ring):
+        return False
+    old_default = default_result_tag(call.direction, call.duration_seconds)
+    was_missed = call.direction in (Direction.missed, Direction.rejected)
+    call.duration_seconds, call.direction, call.ring_seconds = new_dur, direction, new_ring
+    if call.result_tag == old_default:
+        call.result_tag = default_result_tag(direction, new_dur)
+    connected = new_dur > 0 and direction in (Direction.incoming, Direction.outgoing)
+    if connected and new_dur >= RECORDING_MIN_SECONDS and call.recording_status == RecordingStatus.not_expected:
+        call.recording_status = RecordingStatus.pending
+    elif not (connected and new_dur >= RECORDING_MIN_SECONDS) and call.recording_status == RecordingStatus.pending:
+        call.recording_status = RecordingStatus.not_expected
+    if was_missed and direction not in (Direction.missed, Direction.rejected):
+        # it turned out to be an answered call: drop the missed-call alerts
+        for lvl in ("yellow", "red", "notreturned"):
+            await alerts.resolve_by_key(db, tenant.id, f"missed:{call.id}:{lvl}")
+    return True
 
 
 async def _bump_many(tenant: Tenant, user_id: uuid.UUID, rows: list[Any]) -> None:
@@ -303,12 +341,14 @@ async def _process_new_call(db: AsyncSession, tenant: Tenant, user: User, call: 
 def match_recording(candidates: Iterable[Call], file_ts: datetime, phone: str | None,
                     rec_duration: int | None) -> Call | None:
     """Same number (when the file name has one) and file time within +-90 s of
-    the call start; if several fit, the closest duration wins (then closest time)."""
+    the call's start **or end** (dialers stamp files at either moment); if several
+    fit, the closest duration wins (then closest time)."""
     fits = []
     for c in candidates:
         if phone and c.customer_phone != phone:
             continue
-        delta = abs((file_ts - c.started_at).total_seconds())
+        ended = c.started_at + timedelta(seconds=max(c.duration_seconds or 0, 0))
+        delta = min(abs((file_ts - c.started_at).total_seconds()), abs((file_ts - ended).total_seconds()))
         if delta > MATCH_WINDOW_SECONDS:
             continue
         dur_gap = abs((rec_duration if rec_duration is not None else c.duration_seconds) - c.duration_seconds)
@@ -332,11 +372,22 @@ def phone_from_filename(name: str) -> str | None:
 
 async def candidate_calls(db: AsyncSession, tenant_id: uuid.UUID, user_id: uuid.UUID, file_ts: datetime
                           ) -> list[Call]:
+    """Calls whose start or end lies within +-90 s of the file time. Calls are
+    fetched from up to MAX_CALL_SECONDS before the file time, then filtered so
+    only those whose start or end fits are returned."""
     win = timedelta(seconds=MATCH_WINDOW_SECONDS)
-    return list((await db.execute(select(Call).where(
-        Call.tenant_id == tenant_id, Call.user_id == user_id, Call.started_at >= file_ts - win,
+    rows = (await db.execute(select(Call).where(
+        Call.tenant_id == tenant_id, Call.user_id == user_id,
+        Call.started_at >= file_ts - win - timedelta(seconds=MAX_CALL_SECONDS),
         Call.started_at <= file_ts + win, Call.recording_status.in_([RecordingStatus.pending,
-                                                                     RecordingStatus.missing])))).scalars())
+                                                                     RecordingStatus.missing])))).scalars()
+    out = []
+    for c in rows:
+        ended = c.started_at + timedelta(seconds=max(c.duration_seconds or 0, 0))
+        if abs((file_ts - c.started_at).total_seconds()) <= win.total_seconds() or \
+                abs((file_ts - ended).total_seconds()) <= win.total_seconds():
+            out.append(c)
+    return out
 
 
 async def recompute_capture(db: AsyncSession, device: Device) -> None:
@@ -358,6 +409,7 @@ TAMPER_CHECKS = {
     "battery_optimisation_on": lambda h: h.get("battery_optimisation_off") is False,
     "autostart_blocked": lambda h: h.get("autostart_ok") is False,
     "work_sim_missing": lambda h: h.get("work_sim_present") is False,
+    "call_log_entries_deleted": lambda h: bool(h.get("deleted_call_log_ids")),
 }
 
 
@@ -383,6 +435,9 @@ async def heartbeat(db: AsyncSession, ctx: Any, hb: dict[str, Any]) -> dict[str,
     if prev_version and hb.get("app_version") and hb["app_version"] < prev_version:
         flags.append("app_downgraded")
     dev.tamper_flags = flags
+    deleted = [str(x) for x in (hb.get("deleted_call_log_ids") or [])]
+    if deleted:
+        await _record_deleted_calls(db, ctx, deleted)
     if flags:
         severe = [f for f in flags if f not in ("battery_optimisation_on", "autostart_blocked")]
         sev = Severity.red if severe else Severity.yellow
@@ -396,10 +451,29 @@ async def heartbeat(db: AsyncSession, ctx: Any, hb: dict[str, Any]) -> dict[str,
             ops_alerts.notify("devices", f"Device issue: {ctx.tenant.name}",
                               f"{ctx.user.name}: {text}", dedupe_key=f"dev:{dev.id}:{','.join(severe)}",
                               window_seconds=6 * 3600)
-    else:
-        await alerts.resolve_by_key(db, ctx.tenant_id, f"heartbeat:{dev.id}:{local_today(ctx.tz)}")
+    # a heartbeat arrived, so the phone is online again: close today's "phone offline" alert
+    await alerts.resolve_by_key(db, ctx.tenant_id, f"heartbeat:{dev.id}:{local_today(ctx.tz)}")
     return {"server_time": now.isoformat(), "next_heartbeat_seconds": 900, "tamper_flags": flags,
             "setup_passed": dev.setup_passed_at is not None}
+
+
+async def _record_deleted_calls(db: AsyncSession, ctx: Any, device_call_ids: list[str]) -> None:
+    """The phone reports work-SIM call-log rows that disappeared. Raise one red
+    alert per day naming how many (and which synced calls they were)."""
+    known = (await db.execute(select(Call.id, Call.customer_phone, Call.started_at).where(
+        Call.tenant_id == ctx.tenant_id, Call.device_id == ctx.device.id,
+        Call.device_call_id.in_(device_call_ids)))).all()
+    n = len(device_call_ids)
+    detail = f"{n} call{'s' if n != 1 else ''} deleted from the work SIM call log"
+    if known:
+        detail += f" ({len(known)} already synced to Diala and kept)"
+    await alerts.raise_alert(db, ctx.tenant_id, "call_log_deleted", Severity.red,
+                             f"Diala noticed {detail} on {ctx.user.name}'s phone.", "Calls deleted from call log",
+                             f"call_log_deleted:{ctx.device.id}:{local_today(ctx.tz)}", user_id=ctx.user_id)
+    from app.services import audit as A
+    await A.audit(db, "call_log_deleted", tenant_id=ctx.tenant_id, actor_id=ctx.user_id,
+                  device_id=ctx.device_id, meta={"count": n, "synced": len(known),
+                                                 "device_call_ids": device_call_ids[:100]})
 
 
 REQUIRED_SETUP = ("call_log", "phone_state", "storage")

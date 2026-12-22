@@ -40,6 +40,8 @@ class HeartbeatIn(BaseModel):
     work_sim_present: bool | None = None
     device_time: datetime | None = None
     battery_pct: int | None = Field(None, ge=0, le=100)
+    # work-SIM call-log rows the app had seen (or synced) that are no longer in the phone's call log
+    deleted_call_log_ids: list[str] | None = Field(None, max_length=500)
     model_config = ConfigDict(json_schema_extra={"examples": [{
         "permissions": {"call_log": True, "phone_state": True, "storage": True, "contacts": True},
         "recorder_enabled": True, "battery_optimisation_off": True, "autostart_ok": True, "storage_free_mb": 5120,

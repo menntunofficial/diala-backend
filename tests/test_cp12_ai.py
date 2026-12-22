@@ -110,8 +110,8 @@ async def test_analyse_call_success_fields_cost_and_prefill(client, org, ai_on, 
     assert c[0] == "done" and c[1] == "positive" and c[2] == 86 and c[3] is True and c[4] == "available" and c[5]
     assert c[6]["field_suggestions"]["budget_max"] == 7500000 and c[6]["status"] == "Site visit scheduled"
     assert [x[0] for x in costs] == ["call_analysis", "call_analysis_deep"] and float(costs[0][3]) > 0
-    # cost = (200*0.10 + 1000*0.30 + 400*0.40)/1e6 USD * 88
-    assert abs(float(costs[0][3]) - round((200 * .10 + 1000 * .30 + 400 * .40) / 1e6 * 88, 4)) < 1e-6
+    # cost = (200 text * 0.25 + 1000 audio * 0.50 + 400 out * 1.50) / 1e6 USD * 88 (migration 0002 prices)
+    assert abs(float(costs[0][3]) - round((200 * .25 + 1000 * .50 + 400 * 1.50) / 1e6 * 88, 4)) < 1e-6
     assert hot[0] is True and hot[1] is None  # suggestions are never written to the lead automatically
     # idempotent re-run does not call Gemini again
     assert (await analyse_call(org["tenant_id"], cid))["skipped"] == "already_done"
