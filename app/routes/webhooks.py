@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter
@@ -56,6 +57,17 @@ def parse_inr(text: str | None) -> tuple[Decimal | None, Decimal | None]:
     return None, None
 
 
+RETRY_STUCK_AFTER_SECONDS = 120
+
+
+async def _mark_failed(ev_id: str, error: str) -> None:
+    async with admin_session() as db:
+        ev = (await db.execute(select(WebhookEvent).where(WebhookEvent.source == WebhookSource.lead_capture,
+                                                          WebhookEvent.event_id == ev_id))).scalars().first()
+        if ev:
+            ev.status, ev.error, ev.processed_at = "failed", (error or "")[:500], utcnow()
+
+
 @router.post("/leads/{tenant_key}", status_code=201, responses={201: {"content": {"application/json": {
     "example": {"lead_id": "5d1f...", "created": True, "duplicate_event": False}}}}},
     summary="Lead-capture API (per-tenant key in the URL)")
@@ -81,14 +93,22 @@ async def capture(tenant_key: str, body: CapturePayload) -> JSONResponse:
             .on_conflict_do_nothing(index_elements=["source", "event_id"]).returning(WebhookEvent.id))
         if ins.scalar() is None:
             prev = (await db.execute(select(WebhookEvent).where(WebhookEvent.source == WebhookSource.lead_capture,
-                                                                WebhookEvent.event_id == ev_id))).scalars().first()
-            return JSONResponse(status_code=200, content={
-                "lead_id": (prev.payload or {}).get("_lead_id") if prev else None, "created": False,
-                "duplicate_event": True})
+                                                                WebhookEvent.event_id == ev_id)
+                                     .with_for_update())).scalars().first()
+            stale = prev is not None and prev.status == "received" and \
+                prev.received_at < received - timedelta(seconds=RETRY_STUCK_AFTER_SECONDS)
+            if prev is not None and (prev.status == "failed" or stale):
+                # an earlier attempt failed (or crashed mid-way): process this retry instead of dropping the lead
+                prev.status, prev.error, prev.received_at, prev.payload = "received", None, received, payload
+            else:
+                return JSONResponse(status_code=200, content={
+                    "lead_id": (prev.payload or {}).get("_lead_id") if prev else None, "created": False,
+                    "duplicate_event": True, "status": prev.status if prev else None})
         k.last_used_at = received
         rule, fixed, default_project, key_source = k.assignment_rule, k.assign_user_id, k.default_project_id, k.source
         tstatus = (await db.get(Tenant, tenant_id)).status  # type: ignore[union-attr]
     if tstatus.value in ("suspended", "closed"):
+        await _mark_failed(ev_id, "tenant_inactive")
         raise ApiError(403, "tenant_inactive", "This account is not accepting leads")
     try:
         async with tenant_session(tenant_id) as db:
@@ -109,10 +129,11 @@ async def capture(tenant_key: str, body: CapturePayload) -> JSONResponse:
                             body=f"[{data['source']}] {body.message}", mentions=[]))
             lead_id = str(lead.id)
     except ApiError as exc:
-        async with admin_session() as db:
-            ev = (await db.execute(select(WebhookEvent).where(WebhookEvent.event_id == ev_id))).scalars().first()
-            if ev:
-                ev.status, ev.error, ev.processed_at = "failed", exc.message, utcnow()
+        await _mark_failed(ev_id, exc.message)
+        raise
+    except Exception as exc:
+        # unexpected failure: mark it failed so the portal's retry is processed, not treated as a duplicate
+        await _mark_failed(ev_id, type(exc).__name__)
         raise
     async with admin_session() as db:
         ev = (await db.execute(select(WebhookEvent).where(WebhookEvent.source == WebhookSource.lead_capture,

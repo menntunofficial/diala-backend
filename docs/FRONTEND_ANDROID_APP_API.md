@@ -36,6 +36,9 @@ that create things, `Content-Type: application/json`.
   (leads are linked a moment later); fetch it via `GET /app/leads/{id}` timeline or the next My Day.
 - `rejected[]` reasons: `not_work_sim`, `outside_working_hours` (tenant tracks working hours only),
   `invalid_number`, `future_timestamp`, `invalid_direction` → drop those locally.
+- **Re-send changed rows.** Some dialers finish writing a call-log row after the call (duration, type). Re-send
+  rows changed in the last 24 h with the same `device_call_id`; the server applies the new duration / direction
+  / ring time (response `updated` = how many changed). A result tag the telecaller already chose is kept.
 - Trigger: after every call ends (PhoneStateListener IDLE + 3 s delay) and on each heartbeat as a catch-up.
 
 ## Recordings
@@ -46,7 +49,8 @@ that create things, `Content-Type: application/json`.
 3. `PUT` the file bytes to `url` with exactly `headers` (no auth header). On 403/expired → request a new URL.
 4. `POST /app/recordings/complete {call_id, s3_key, size_bytes, duration_seconds, file_name,
    file_timestamp}`. The **server decides the match**: same number (if the file name has one) and file time
-   within ±90 s of the call start; if several calls fit, the closest duration wins. Response `call_id` may
+   within ±90 s of the call's **start or end** (send the file's own timestamp: from the file name if it has one,
+   else its last-modified time); if several calls fit, the closest duration wins. Response `call_id` may
    differ from what you claimed (`matched_by: timestamp_match`) — that's fine.
    `409 recording_unmatched` → `POST /app/recordings/unmatched` with what you know, keep the file for a day.
 5. Upload over Wi-Fi or mobile data; retry with exponential backoff (1 min, 5, 15, 60). Report how many are
@@ -55,8 +59,10 @@ that create things, `Content-Type: application/json`.
 
 ## Heartbeat (every 15 min)
 `POST /app/heartbeat` with permissions map, `recorder_enabled`, `battery_optimisation_off`, `autostart_ok`,
-`storage_free_mb`, `recordings_pending`, `app_version`, `network`, `work_sim_present`, `device_time`.
-Response `tamper_flags` lists problems the server saw. Missing heartbeats in working hours for 30 min raise
+`storage_free_mb`, `recordings_pending`, `app_version`, `network`, `work_sim_present`, `device_time`, and
+`deleted_call_log_ids` (work-SIM call-log `device_call_id`s the app had seen that are no longer in the phone's
+call log; send each once). Deleted entries raise a red "calls deleted from call log" alert for the manager.
+Response `tamper_flags` lists problems the server saw. Any heartbeat closes today's "phone offline" alert. Missing heartbeats in working hours for 30 min raise
 "phone offline / app stopped". Use WorkManager + a foreground service; never stop heartbeating in working hours.
 `GET /app/health-checklist` feeds the "Phone health" screen in Me.
 
@@ -80,7 +86,7 @@ Open when a work-SIM call ends. Pre-fill from Diala AI when available:
 | Screen | Endpoints | Notes |
 |---|---|---|
 | My Day | `GET /app/my-day` | `progress` (calls vs target with colour + `nudge` text), ordered `todo` (overdue follow-ups, today's follow-ups, missed calls, callbacks to return, new leads), `banners` (alerts, returning customers, shared-customer notices, reassign warnings), `morning_plan` (Diala's 09:00 plan). Refresh on open and pull-to-refresh. |
-| Leads | `GET /app/leads` (+ filters `status`, `temperature`, `project_id`, `source`, `last_contact_from/to`, `untouched_days`, `q`), `POST /app/leads`, `GET/PATCH /app/leads/{id}` | Detail = timeline (calls with summaries, follow-ups, visits, notes, owner changes). `best_time_to_call` when known. |
+| Leads | `GET /app/leads` (+ filters `status`, `temperature`, `project_id`, `source`, `last_contact_from/to`, `untouched_days`, `q`), `POST /app/leads`, `GET/PATCH /app/leads/{id}`, `POST /app/notes {lead_id or call_id, body, mentions}` | Detail = timeline (calls with summaries, follow-ups, visits, notes, owner changes). `best_time_to_call` when known. Each call item has `recording_url_endpoint`: for the telecaller's **own** calls it is `GET /app/calls/{id}/recording-url` (15-min pre-signed URL, audited; stream it, don't cache); for other telecallers' calls it is null. |
 | Follow-ups / calendar | `GET /app/followups?view=day|week|month&on=`, `GET /app/calendar`, `POST /app/followups`, `POST /app/followups/{id}/reschedule`, `POST /app/followups/{id}/complete` | colour by status. |
 | Site visits | `POST /app/site-visits`, `POST /app/site-visits/{id}/photo-upload-url` → PUT photo, `POST /app/site-visits/{id}/checkin {lat,lng,photo_s3_key}`, `POST /app/site-visits/{id}/outcome` | GPS only at check-in. |
 | Bookings / My Closes | `POST /app/bookings`, `GET /app/me/closes?period=week|month` | commission computed by the tenant's slab. |
@@ -260,6 +266,7 @@ Body:
 | `work_sim_present` | boolean | null |  |  |
 | `device_time` | string (date-time) | null |  |  |
 | `battery_pct` | integer | null |  |  |
+| `deleted_call_log_ids` | array[string] | null |  |  |
 
 Request example:
 ```json
@@ -882,6 +889,48 @@ Response 200 example:
   "location_pref": null,
   "custom": {},
   ...
+```
+
+Documented error statuses: `422` (envelope `{error:{code,message,details}}`).
+
+#### `POST /api/v1/app/notes`
+Add a note to one of my leads or calls (optional @mentions).
+
+Body:
+
+| field | type | required | notes |
+|---|---|---|---|
+| `lead_id` | string (uuid) | null |  |  |
+| `call_id` | string (uuid) | null |  |  |
+| `body` | string | yes |  |
+| `mentions` | array[string (uuid)] |  | User ids @mentioned |
+
+Request example:
+```json
+{
+  "body": "@Ravi customer wants a weekend site visit",
+  "lead_id": "5d1f...",
+  "mentions": [
+    "6f1c..."
+  ]
+}
+```
+
+Documented error statuses: `422` (envelope `{error:{code,message,details}}`).
+
+#### `GET /api/v1/app/calls/{call_id}/recording-url`
+Pre-signed GET URL for one of my own call recordings (15 min, read-only, audited).
+
+| param | in | type | required | notes |
+|---|---|---|---|---|
+| `call_id` | path | string (uuid) | yes |  |
+
+Response 200 example:
+```json
+{
+  "url": "https://...presigned...",
+  "expires_in": 900
+}
 ```
 
 Documented error statuses: `422` (envelope `{error:{code,message,details}}`).

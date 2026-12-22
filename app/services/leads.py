@@ -277,6 +277,16 @@ async def bulk_assign(ctx: Any, lead_ids: list[uuid.UUID], user_id: uuid.UUID | 
 
 
 # --------------------------------------------------------------- timeline
+def _recording_endpoint(ctx: Any, c: Call) -> str | None:
+    """Where this viewer can fetch a playable URL. Telecallers (Android app) may
+    play only their own calls' recordings; dashboard roles use the org route."""
+    if c.recording_status.value != "uploaded":
+        return None
+    if getattr(ctx, "client", None) == "app":
+        return f"/api/v1/app/calls/{c.id}/recording-url" if c.user_id == ctx.user_id else None
+    return f"/api/v1/org/calls/{c.id}/recording-url"
+
+
 async def timeline(ctx: Any, lead: Lead, limit: int = 200) -> dict[str, Any]:
     db = ctx.db
     names = await user_names(db, lead.tenant_id)
@@ -288,8 +298,7 @@ async def timeline(ctx: Any, lead: Lead, limit: int = 200) -> dict[str, Any]:
                       "user_id": str(c.user_id), "channel": c.channel.value, "direction": c.direction.value,
                       "duration_seconds": c.duration_seconds, "result_tag": c.result_tag,
                       "recording_status": c.recording_status.value,
-                      "recording_url_endpoint": f"/api/v1/org/calls/{c.id}/recording-url"
-                      if c.recording_status.value == "uploaded" else None,
+                      "recording_url_endpoint": _recording_endpoint(ctx, c),
                       "summary": (c.summary or {}).get("summary") if c.summary else None,
                       "sentiment": c.sentiment, "next_step": c.next_step, "script_score": c.script_score,
                       "is_callback": c.is_callback})

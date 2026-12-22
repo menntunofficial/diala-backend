@@ -19,7 +19,7 @@ from app.routes.app_android import APP, TRACK
 from app.deps import Ctx
 from app.schemas.app import (AttendanceIn, BookingIn, CheckinIn, FollowupCreateIn, OutcomeIn, RescheduleIn,
                              SiteVisitIn, VisitOutcomeIn)
-from app.schemas.leads import LeadCreateIn, LeadUpdateIn
+from app.schemas.leads import LeadCreateIn, LeadUpdateIn, NoteIn
 from app.services import leads as lead_svc
 from app.services import work
 from app.services.listing import PageParams, iso, page_params, paginate
@@ -91,6 +91,12 @@ async def update_lead(lead_id: uuid.UUID, body: LeadUpdateIn, ctx: Ctx = APP) ->
     return lead_svc.lead_out(lead, full=True)
 
 
+@router.post("/notes", status_code=201, summary="Add a note to one of my leads or calls (optional @mentions)")
+async def app_note(body: NoteIn, ctx: Ctx = APP) -> dict:
+    from app.routes.org_misc import create_note
+    return await create_note(body, ctx)
+
+
 # ------------------------------------------------------ after-call sheet
 def _suggestion(call: Call) -> dict | None:
     if call.ai_status != AIStatus.done or not call.ai_suggestion:
@@ -103,6 +109,19 @@ async def _my_call(ctx: Ctx, call_id: uuid.UUID) -> Call:
     if call is None or call.user_id != ctx.user_id:
         raise ApiError(404, "not_found", "Call not found")
     return call
+
+
+@router.get("/calls/{call_id}/recording-url", responses=ex({"url": "https://...presigned...", "expires_in": 900}),
+            summary="Pre-signed GET URL for one of my own call recordings (15 min, read-only, audited)")
+async def my_recording_url(call_id: uuid.UUID, ctx: Ctx = APP) -> dict:
+    from app.enums import RecordingStatus
+    from app.services import audit as A
+    from app.utils.presign import download_url
+    call = await _my_call(ctx, call_id)
+    if call.recording_status != RecordingStatus.uploaded or not call.recording_s3_key:
+        raise ApiError(404, "no_recording", "No recording for this call")
+    await A.audit_ctx(ctx, A.RECORDING_PLAYED, target_type="call", target_id=call.id)
+    return download_url("recordings", call.recording_s3_key)
 
 
 @router.post("/calls/{call_id}/outcome", responses=ex({"call_id": "c0a8...", "result_tag": "Connected",

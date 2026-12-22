@@ -30,12 +30,30 @@ def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": details}}
 
 
+def trusted_proxy_hops() -> int:
+    """Proxies in front of the app that append to X-Forwarded-For (1 = the AWS ALB)."""
+    import os
+    try:
+        return max(0, int(os.environ.get("TRUSTED_PROXY_HOPS", "1")))
+    except ValueError:
+        return 1
+
+
+def ip_from_forwarded(fwd: str | None, peer: str | None) -> str | None:
+    """Pick the client IP that our own proxy recorded. Clients can put anything at
+    the start of X-Forwarded-For; the ALB *appends* the real address, so with N
+    trusted proxies the real client is the N-th entry from the right."""
+    hops = trusted_proxy_hops()
+    if fwd and hops > 0:
+        parts = [p.strip() for p in fwd.split(",") if p.strip()]
+        if parts:
+            return parts[-hops] if len(parts) >= hops else parts[0]
+    return peer
+
+
 def client_ip(scope: Scope) -> str:
-    fwd = header(scope, b"x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
     c = scope.get("client")
-    return c[0] if c else "unknown"
+    return ip_from_forwarded(header(scope, b"x-forwarded-for"), c[0] if c else None) or "unknown"
 
 
 def claims(scope: Scope) -> dict[str, Any] | None:

@@ -11239,6 +11239,126 @@
     }
    }
   },
+  "/api/v1/app/notes": {
+   "post": {
+    "tags": [
+     "android"
+    ],
+    "summary": "Add a note to one of my leads or calls (optional @mentions)",
+    "operationId": "app_note_api_v1_app_notes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response App Note Api V1 App Notes Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error envelope",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Lead not found",
+          "details": null
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/app/calls/{call_id}/recording-url": {
+   "get": {
+    "tags": [
+     "android"
+    ],
+    "summary": "Pre-signed GET URL for one of my own call recordings (15 min, read-only, audited)",
+    "operationId": "my_recording_url_api_v1_app_calls__call_id__recording_url_get",
+    "parameters": [
+     {
+      "name": "call_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Call Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Recording Url Api V1 App Calls  Call Id  Recording Url Get"
+        },
+        "example": {
+         "url": "https://...presigned...",
+         "expires_in": 900
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error envelope",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Lead not found",
+          "details": null
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/app/calls/{call_id}/outcome": {
    "post": {
     "tags": [
@@ -19712,6 +19832,21 @@
        }
       ],
       "title": "Battery Pct"
+     },
+     "deleted_call_log_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deleted Call Log Ids"
      }
     },
     "type": "object",

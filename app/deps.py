@@ -74,10 +74,9 @@ class Ctx:
 
 
 def client_ip(request: Request) -> str | None:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else None
+    from app.middleware.asgi_base import ip_from_forwarded
+    return ip_from_forwarded(request.headers.get("x-forwarded-for"),
+                             request.client.host if request.client else None)
 
 
 def bearer(request: Request) -> str:

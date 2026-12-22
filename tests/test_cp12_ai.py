@@ -96,8 +96,8 @@ async def test_analyse_call_success_fields_cost_and_prefill(client, org, ai_on, 
     cid, lid = await _call(org["tenant_id"], org["t1"]["id"])
     from app.services.ai_pipeline import analyse_call
     out = await analyse_call(org["tenant_id"], cid)
-    assert out["done"] and out["deep_queued"] is True  # hot lead -> deep re-run (inline in tests)
-    assert [c["model"] for c in fake.calls] == ["gemini-3.1-flash-lite", "gemini-3.6-flash"]
+    assert out["done"] and out["deep_queued"] is False  # hot leads are not re-run with the deep model
+    assert [c["model"] for c in fake.calls] == ["gemini-3.1-flash-lite"]
     first = fake.calls[0]
     assert "Rahul" not in first["prompt"] + first["instruction"] and "9876500001" not in first["prompt"]
     assert "Hinglish" in first["instruction"] and first["mime"] == "audio/flac" and first["schema"] == "CallAnalysis"
@@ -109,13 +109,13 @@ async def test_analyse_call_success_fields_cost_and_prefill(client, org, ai_on, 
         hot = (await db.execute(text("select hot_flag, budget_max from leads where id=:l"), {"l": lid})).one()
     assert c[0] == "done" and c[1] == "positive" and c[2] == 86 and c[3] is True and c[4] == "available" and c[5]
     assert c[6]["field_suggestions"]["budget_max"] == 7500000 and c[6]["status"] == "Site visit scheduled"
-    assert [x[0] for x in costs] == ["call_analysis", "call_analysis_deep"] and float(costs[0][3]) > 0
-    # cost = (200*0.10 + 1000*0.30 + 400*0.40)/1e6 USD * 88
-    assert abs(float(costs[0][3]) - round((200 * .10 + 1000 * .30 + 400 * .40) / 1e6 * 88, 4)) < 1e-6
+    assert [x[0] for x in costs] == ["call_analysis"] and float(costs[0][3]) > 0
+    # cost = (200 text * 0.25 + 1000 audio * 0.50 + 400 out * 1.50) / 1e6 USD * 88 (migration 0002 prices)
+    assert abs(float(costs[0][3]) - round((200 * .25 + 1000 * .50 + 400 * 1.50) / 1e6 * 88, 4)) < 1e-6
     assert hot[0] is True and hot[1] is None  # suggestions are never written to the lead automatically
     # idempotent re-run does not call Gemini again
     assert (await analyse_call(org["tenant_id"], cid))["skipped"] == "already_done"
-    assert len(fake.calls) == 2
+    assert len(fake.calls) == 1
 
 
 async def test_invalid_json_retry_then_fail(client, org, ai_on, monkeypatch):
@@ -135,7 +135,7 @@ async def test_invalid_json_retry_then_fail(client, org, ai_on, monkeypatch):
     assert st[0] == "failed" and "invalid JSON" in st[1]
 
 
-async def test_low_confidence_and_long_calls_rerun_deep(client, org, ai_on, monkeypatch):
+async def test_only_low_confidence_reruns_deep(client, org, ai_on, monkeypatch):
     fake = FakeGemini([analysis(confidence=0.5, low_confidence=True), analysis()])
     monkeypatch.setattr(gemini_client, "generate_json", fake)
     cid, _ = await _call(org["tenant_id"], org["t1"]["id"])
@@ -146,7 +146,7 @@ async def test_low_confidence_and_long_calls_rerun_deep(client, org, ai_on, monk
     monkeypatch.setattr(gemini_client, "generate_json", fake)
     cid, _ = await _call(org["tenant_id"], org["t1"]["id"], duration=330, plan_lead_phone="+919876500009")
     await analyse_call(org["tenant_id"], cid)
-    assert len(fake.calls) == 2
+    assert len(fake.calls) == 1  # a long, confident call is not re-run
 
 
 async def test_fair_use_cap_and_plan_gate(client, org, ai_on):
