@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.database import raw_session, tenant_session
 from app.models_calls import Call
 from app.services.ingestion import match_recording
-from tests.conftest import app_ready, login
+from tests.conftest import app_ready, login, recent_today
 from tests.test_cp7_ingestion import _set_sim, entry
 
 UTC = timezone.utc
@@ -29,7 +29,7 @@ def test_match_by_call_end_time():
 async def test_complete_matches_long_call_by_end_time(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500011", "outgoing", t0, 900)]})).json()
     cid = sync["calls"][0]["call_id"]
@@ -49,7 +49,7 @@ async def test_app_recording_url_own_calls_only(client, org):
     await _set_sim(org)
     await _set_sim(org, "t2")
     s1 = await app_ready(client, org["t1"], device_id="dev-1")
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s1["headers"], json={"calls": [
         entry(1, "9876500011", "outgoing", t0, 100)]})).json()
     cid, lead_id = sync["calls"][0]["call_id"], None
@@ -79,7 +79,7 @@ async def test_app_recording_url_own_calls_only(client, org):
 async def test_resync_updates_changed_duration(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(minutes=30)
+    t0 = recent_today(minutes=30)
     first = (await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500011", "incoming", t0, 0), entry(2, "9876500022", "outgoing", t0, 0)]})).json()
     assert first["accepted"] == 2
@@ -95,7 +95,7 @@ async def test_resync_updates_changed_duration(client, org):
 async def test_resync_keeps_telecaller_result_tag(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(minutes=30)
+    t0 = recent_today(minutes=30)
     await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500011", "outgoing", t0, 20)]})
     async with raw_session() as db:
@@ -170,7 +170,7 @@ async def test_lead_capture_retry_after_failure(client, org, monkeypatch):
 async def test_app_note_on_own_lead(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(minutes=30)
+    t0 = recent_today(minutes=30)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500011", "outgoing", t0, 20)]})).json()
     async with raw_session() as db:

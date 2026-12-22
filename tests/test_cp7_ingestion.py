@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.database import admin_session, raw_session
 from app.models_calls import Call
 from app.services.ingestion import match_recording
-from tests.conftest import app_ready, login
+from tests.conftest import app_ready, login, recent_today
 
 UTC = timezone.utc
 
@@ -96,7 +96,7 @@ async def test_shared_customer_detection(client, org):
     await _set_sim(org, "t2")
     s1 = await app_ready(client, org["t1"], "dev-a")
     s2 = await app_ready(client, org["t2"], "dev-b")
-    t0 = datetime.now(UTC) - timedelta(hours=1)
+    t0 = recent_today(hours=1)
     await client.post("/api/v1/app/calls/sync", headers=s1["headers"],
                       json={"calls": [entry(1, "9876544444", "outgoing", t0, 60)]})
     await client.post("/api/v1/app/calls/sync", headers=s2["headers"],
@@ -136,7 +136,7 @@ def test_matching_picks_right_file_of_three():
 async def test_recording_upload_and_complete(client, org):
     await _set_sim(org)
     s = await app_ready(client, org["t1"])
-    t0 = datetime.now(UTC) - timedelta(minutes=30)
+    t0 = recent_today(minutes=30)
     sync = (await client.post("/api/v1/app/calls/sync", headers=s["headers"], json={"calls": [
         entry(1, "9876500011", "outgoing", t0, 100), entry(2, "9876500022", "outgoing", t0 + timedelta(seconds=40), 200),
         entry(3, "9876500033", "outgoing", t0 + timedelta(seconds=70), 30)]})).json()

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -205,3 +206,16 @@ async def org(client):
                          work_sim="+919800000003")
     return {"tenant_id": tid, "owner": owner, "manager": mgr, "manager_b": mgr_b, "team_a": team_a,
             "team_b": team_b, "t1": t1, "t2": t2, "t3": t3}
+
+
+def recent_today(*, minutes: int = 0, hours: int = 0, tz: str = "Asia/Kolkata") -> datetime:
+    """A start time `minutes`/`hours` ago, but never before today's local midnight
+    in the tenant time zone, so call-based "today" assertions hold when the suite
+    runs just after midnight IST (e.g. at 00:16). Never more than ~6 min in the
+    future, well inside the API's 10-minute clock tolerance."""
+    from zoneinfo import ZoneInfo
+    now = datetime.now(timezone.utc)
+    want = now - timedelta(minutes=minutes, hours=hours)
+    local_midnight = now.astimezone(ZoneInfo(tz)).replace(hour=0, minute=0, second=0, microsecond=0)
+    floor = local_midnight.astimezone(timezone.utc) + timedelta(seconds=30)
+    return max(want, floor)

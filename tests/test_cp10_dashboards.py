@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import jsonschema
 import pytest
 
-from tests.conftest import app_ready, login
+from tests.conftest import app_ready, login, recent_today
 from tests.test_cp7_ingestion import _set_sim, entry
 
 UTC = timezone.utc
@@ -18,7 +18,7 @@ async def _seed_calls(client, org):
     for i, (k, dev) in enumerate((("t1", "dev-a"), ("t2", "dev-b"), ("t3", "dev-c"))):
         await _set_sim(org, k)
         s = await app_ready(client, org[k], dev)
-        t0 = datetime.now(UTC) - timedelta(minutes=50)
+        t0 = recent_today(minutes=50)
         calls = [entry(1, f"98765{i}0001", "outgoing", t0, 120),
                  entry(2, f"98765{i}0002", "outgoing", t0 + timedelta(minutes=3), 0),
                  entry(3, f"98765{i}0003", "missed", t0 + timedelta(minutes=5), 0)]
