@@ -18,7 +18,7 @@ import logging
 import os
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -89,6 +89,9 @@ summary that no conversation could be heard (and what was heard, e.g. ringing or
 pick the matching suggested_result_tag, and set hot_lead false, script_score 0, every script_checklist item false.
 - Use only what is heard in the audio. The Context is metadata: never take a project name, price or any other \
 detail from it unless it is actually spoken in the call.
+- Work out any day or date the customer agrees to ("Saturday", "kal", "next Monday 11 baje") from \
+call_local_time in the Context, and give it as ISO 8601 with the timezone offset. Never return a date \
+before the call.
 - Transcribe exactly what is said. Hindi words in Devanagari or Roman exactly as spoken, English in Roman.
 - Label every turn "Telecaller" or "Customer". {speaker_rule}
 - Never invent facts. Keep numbers, money (lakh, crore), BHK, project names, dates and times exactly as spoken.
@@ -113,7 +116,8 @@ RESULT_TAGS = ["Connected", "Not answered", "Busy", "Switched off", "Wrong numbe
 
 
 def build_prompt(*, direction: str, channels: int, language: str, projects: list[str], duration: int,
-                 consent_line: str | None = None) -> tuple[str, str]:
+                 consent_line: str | None = None, call_time: datetime | None = None,
+                 tz: str = "Asia/Kolkata") -> tuple[str, str]:
     if channels >= 2:
         speaker_rule = "The audio is stereo: the left channel is the telecaller's phone, the right channel the customer."
     elif direction == "outgoing":
@@ -126,7 +130,42 @@ def build_prompt(*, direction: str, channels: int, language: str, projects: list
                                      consent_line=consent_line or DEFAULT_SETTINGS["recording_consent_line"])
     context = {"call_direction": direction, "duration_seconds": duration, "summary_language": language,
                "project_names_for_spelling": projects[:50], "channel_layout": "stereo" if channels >= 2 else "mono"}
+    if call_time is not None:
+        local = call_time.astimezone(_zone(tz))
+        context["call_local_time"] = local.strftime("%Y-%m-%d %H:%M (%A)") + f" {tz}"
     return instruction, "Context: " + json.dumps(context, ensure_ascii=False)
+
+
+def _zone(tz: str):
+    from zoneinfo import ZoneInfo
+    try:
+        return ZoneInfo(tz)
+    except Exception:  # noqa: BLE001
+        return ZoneInfo("Asia/Kolkata")
+
+
+def clean_dates(a: CallAnalysis, call_time: datetime | None, tz: str = "Asia/Kolkata") -> CallAnalysis:
+    """Drop suggested dates that cannot be right: before the call, or more than a year after it.
+    Dates without an offset are read in the client's timezone."""
+    if call_time is None:
+        return a
+    out: dict[str, Any] = {}
+    for f in ("site_visit_requested_at", "suggested_followup_at"):
+        v = getattr(a, f)
+        if not v:
+            continue
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            out[f] = None
+            continue
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=_zone(tz))
+        if d < call_time - timedelta(hours=1) or d > call_time + timedelta(days=366):
+            out[f] = None
+        else:
+            out[f] = d.isoformat()
+    return a.model_copy(update=out) if out else a
 
 
 def no_conversation_guard(a: CallAnalysis) -> CallAnalysis:
@@ -238,6 +277,7 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
             return {"skipped": "disabled"}
         call.ai_status = AIStatus.processing
         key, direction, duration, user_id = call.recording_s3_key, call.direction.value, call.duration_seconds, call.user_id
+        call_time, tz = call.started_at, tenant.timezone or "Asia/Kolkata"
         language = tenant.summary_language.value
         from app.services.tenant_settings import effective
         consent_line = effective(tenant.settings)["recording_consent_line"]
@@ -255,7 +295,8 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
             result = gemini_client.GeminiResult(text="", model="silence-check")
             raise _Silent()
         instruction, prompt = build_prompt(direction=direction, channels=prepared.channels, language=language,
-                                           projects=projects, duration=duration, consent_line=consent_line)
+                                           projects=projects, duration=duration, consent_line=consent_line,
+                                           call_time=call_time, tz=tz)
         analysis, result, attempts = None, None, 0
         last_err = ""
         while attempts < 2 and analysis is None:
@@ -286,7 +327,7 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
         shutil.rmtree(tmpdir, ignore_errors=True)
 
     assert result is not None and analysis is not None
-    analysis = no_conversation_guard(analysis)
+    analysis = clean_dates(no_conversation_guard(analysis), call_time, tz)
     suggestion = suggestion_from(analysis)
     async with tenant_session(tenant_id) as db:
         call = await db.get(Call, call_id)

@@ -25,18 +25,21 @@ from tests.conftest import login, make_tenant, make_user
 UTC = timezone.utc
 
 
+_SOON = (datetime.now(UTC) + timedelta(days=3)).replace(microsecond=0).isoformat()
+
+
 def analysis(**over):
     base = {"transcript": [{"speaker": "Telecaller", "start_seconds": 0, "text": "Namaste, Skyline Towers se bol raha hoon"},
                            {"speaker": "Customer", "start_seconds": 4, "text": "Haan, 2BHK chahiye 75 lakh tak"}],
             "summary": "Customer wants 2BHK under 75 lakh in Wakad. Site visit Saturday.",
             "customer_intent": "Buy 2BHK for self use", "sentiment": "positive", "temperature_suggested": "hot",
             "objections": ["Price is high", "Location far"], "next_step": "Site visit Saturday 11am",
-            "suggested_result_tag": "Connected", "suggested_followup_at": "2026-12-19T11:00:00+05:30",
+            "suggested_result_tag": "Connected", "suggested_followup_at": _SOON,
             "script_checklist": {"project_mentioned": True, "price_discussed": True, "site_visit_asked": True,
                                  "next_step_agreed": True},
             "script_score": 86, "hot_lead": False, "recording_consent_line_said": True,
             "budget_mentioned": "75 lakh", "bhk_mentioned": "2", "location_mentioned": "Wakad",
-            "site_visit_requested_at": "2026-12-19T11:00:00+05:30", "confidence": 0.92, "low_confidence": False,
+            "site_visit_requested_at": _SOON, "confidence": 0.92, "low_confidence": False,
             "unclear_segments": []}
     base.update(over)
     return json.dumps(base)

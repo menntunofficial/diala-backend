@@ -75,3 +75,34 @@ async def test_real_conversation_unchanged(client, org, ai_on, monkeypatch):
     async with raw_session() as db:
         c = (await db.execute(text("select hot_lead, summary from calls where id=:i"), {"i": cid})).one()
     assert c[0] is True and c[1]["conversation_present"] is True
+
+
+async def test_call_date_given_to_ai_and_wrong_dates_dropped(client, org, ai_on, monkeypatch):
+    # the model resolved "Saturday" to a 2024 date: that must not reach the after-call sheet
+    fake = FakeGemini([analysis(site_visit_requested_at="2024-05-25T11:00:00+05:30",
+                                suggested_followup_at="2024-05-24T10:00:00")])
+    monkeypatch.setattr(gemini_client, "generate_json", fake)
+    cid, _ = await _call(org["tenant_id"], org["t1"]["id"])
+    from app.services.ai_pipeline import analyse_call
+    assert (await analyse_call(org["tenant_id"], cid))["done"]
+    ctx = fake.calls[0]["prompt"]
+    assert "call_local_time" in ctx and "Asia/Kolkata" in ctx and "Never return a date" in fake.calls[0]["instruction"]
+    async with raw_session() as db:
+        sug = (await db.execute(text("select ai_suggestion from calls where id=:i"), {"i": cid})).scalar()
+    assert sug["site_visit_requested_at"] is None and sug["next_followup_at"] is None
+    assert sug["status"] != "Site visit scheduled"
+
+
+def test_clean_dates_keeps_future_and_reads_naive_as_local():
+    from datetime import UTC, datetime, timedelta
+    from app.services.ai_pipeline import CallAnalysis, clean_dates
+    from tests.test_cp12_ai import analysis as mk
+    import json as _json
+    call_time = datetime(2026, 12, 23, 3, 0, tzinfo=UTC)  # 08:30 IST Wednesday
+    a = CallAnalysis(**_json.loads(mk(site_visit_requested_at="2026-12-26T11:00:00",
+                                       suggested_followup_at="2028-01-01T10:00:00+05:30")))
+    out = clean_dates(a, call_time, "Asia/Kolkata")
+    assert out.site_visit_requested_at == "2026-12-26T11:00:00+05:30"
+    assert out.suggested_followup_at is None
+    assert clean_dates(a, None).site_visit_requested_at == a.site_visit_requested_at
+    assert timedelta  # keep import used
