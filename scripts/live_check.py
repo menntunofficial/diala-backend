@@ -63,43 +63,20 @@ async def first_login(c, email, temp, pw, label):
     return {"Authorization": f"Bearer {j(r).get('access_token')}"}, sec
 
 
-def tts_call_audio(path):
-    """Synthesise a 2-speaker Hinglish real-estate call with Gemini TTS -> AAC .m4a like a phone dialer."""
-    from google import genai
-    from google.genai import types
-    cl = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    names = [m.name.split("/")[-1] for m in cl.models.list() if "tts" in m.name]
-    note("TTS models available: " + ",".join(names[:6]))
-    script = ("TTS the following phone call between Agent and Customer, natural Indian accents:\n"
-              "Agent: Namaste, main Ravi bol raha hoon Shree Realty se. Aapne Green Acres project ke baare mein enquiry ki thi?\n"
-              "Customer: Haan ji, mujhe Wakad mein 2 BHK chahiye, budget around 75 lakh hai.\n"
-              "Agent: Bahut badhiya. Green Acres mein 2 BHK 72 lakh se start hota hai, metro se sirf 5 minute.\n"
-              "Customer: Theek hai, lekin parking aur possession date kya hai?\n"
-              "Agent: Covered parking included hai, possession December 2027. Kya aap Saturday ko site visit kar sakte hain?\n"
-              "Customer: Haan, Saturday 11 baje aa jaunga. Wife ke saath aaunga.\n"
-              "Agent: Perfect, main aapko location WhatsApp kar deta hoon. Dhanyavaad!")
-    sv = types.SpeechConfig(multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(speaker_voice_configs=[
-        types.SpeakerVoiceConfig(speaker="Agent", voice_config=types.VoiceConfig(
-            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Puck"))),
-        types.SpeakerVoiceConfig(speaker="Customer", voice_config=types.VoiceConfig(
-            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore")))]))
-    last = None
-    for m in sorted(names, key=lambda n: ("flash" not in n, n)):
-        try:
-            r = cl.models.generate_content(model=m, contents=script, config=types.GenerateContentConfig(
-                response_modalities=["AUDIO"], speech_config=sv))
-            pcm = r.candidates[0].content.parts[0].inline_data.data
-            wav = path + ".wav"
-            with wave.open(wav, "wb") as w:
-                w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
-            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", wav, "-c:a", "aac", "-b:a", "32k", path], check=True)
-            secs = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
-                                         "default=nw=1:nk=1", path], capture_output=True, text=True).stdout.strip() or 0)
-            note(f"synthetic call audio made with {m}: {secs:.0f}s")
-            return secs
-        except Exception as e:  # noqa: BLE001
-            last = e
-    raise RuntimeError(f"no TTS model worked: {last}")
+AUDIO_URL = os.environ.get("LIVE_AUDIO_URL", "https://raw.githubusercontent.com/menntunofficial/diala-backend/livecheck/scripts/livecheck_call.m4a")
+
+
+def call_audio(path):
+    """A 60 s two-voice sales call (2 BHK in Wakad, ~75 lakh, Green Acres, site visit Saturday 11 am)."""
+    import urllib.request
+    data = urllib.request.urlopen(AUDIO_URL, timeout=30).read()
+    open(path, "wb").write(data)
+    return 60.0
+
+
+def tone_audio(path, secs=55):
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"sine=f=440:d={secs}",
+                    "-c:a", "aac", path], check=True)
 
 
 async def make_test_admin():
@@ -293,24 +270,20 @@ async def journey(c, sa_email, sa_pw, ids):
              {"device_call_id": "102", "number": "9876500022", "direction": "missed", "subscription_id": "1",
               "sim_slot": 0, "started_at": (t0 + timedelta(minutes=6)).isoformat(), "duration": 0, "ring_seconds": 20},
              {"device_call_id": "103", "number": "9999988888", "direction": "outgoing", "subscription_id": "2",
-              "sim_slot": 1, "started_at": (t0 + timedelta(minutes=8)).isoformat(), "duration": 60, "ring_seconds": 4}]
+              "sim_slot": 1, "started_at": (t0 + timedelta(minutes=8)).isoformat(), "duration": 60, "ring_seconds": 4},
+             {"device_call_id": "104", "number": "9876500044", "direction": "outgoing", "subscription_id": "1",
+              "sim_slot": 0, "started_at": (t0 + timedelta(minutes=12)).isoformat(), "duration": 55, "ring_seconds": 5}]
     r = await c.post("/app/calls/sync", headers=h, json={"calls": calls})
     sync = j(r)
-    ck("calls: 2 work-SIM calls tracked, personal-SIM call ignored",
-       sync.get("accepted") == 2 and (sync.get("rejected") or [{}])[0].get("reason") == "not_work_sim", sync)
+    ck("calls: 3 work-SIM calls tracked, personal-SIM call ignored",
+       sync.get("accepted") == 3 and (sync.get("rejected") or [{}])[0].get("reason") == "not_work_sim", sync)
     cid = {x["device_call_id"]: x["call_id"] for x in sync.get("calls", [])}
     r = await c.post("/app/calls/sync", headers=h, json={"calls": calls[:2]})
     ck("calls: re-sending the same calls creates no duplicates", j(r).get("accepted", 0) == 0, r.text)
     # real recording -> S3 -> Gemini
-    audio, secs = "/tmp/livecall.m4a", 0.0
-    try:
-        secs = tts_call_audio(audio)
-        data = open(audio, "rb").read()
-    except Exception as e:  # noqa: BLE001
-        note(f"could not synthesise speech ({e}); uploading a short tone instead")
-        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:d=50",
-                        "-c:a", "aac", audio], check=True)
-        data = open(audio, "rb").read()
+    audio = "/tmp/livecall.m4a"
+    secs = call_audio(audio)
+    data = open(audio, "rb").read()
     up = j(await c.post("/app/recordings/upload-url", headers=h, json={
         "call_id": cid.get("101"), "file_name": "Call recording 9876500011.m4a", "content_type": "audio/mp4",
         "size_bytes": len(data)}))
@@ -321,10 +294,21 @@ async def journey(c, sa_email, sa_pw, ids):
         "s3_key": up.get("s3_key"), "size_bytes": len(data), "duration_seconds": max(int(secs), 238),
         "file_name": "Call recording 9876500011.m4a", "file_timestamp": (t0 + timedelta(seconds=245)).isoformat()})
     ck("recording: matched to the right call", j(r).get("call_id") == cid.get("101"), r.text)
+    tone_audio("/tmp/tone.m4a")
+    tdata = open("/tmp/tone.m4a", "rb").read()
+    up2 = j(await c.post("/app/recordings/upload-url", headers=h, json={
+        "call_id": cid.get("104"), "file_name": "Call recording 9876500044.m4a", "content_type": "audio/mp4",
+        "size_bytes": len(tdata)}))
+    async with httpx.AsyncClient(timeout=60) as raw:
+        await raw.put(up2.get("url"), content=tdata, headers=up2.get("headers") or {})
+    r = await c.post("/app/recordings/complete", headers=h, json={
+        "s3_key": up2.get("s3_key"), "size_bytes": len(tdata), "duration_seconds": 55,
+        "file_name": "Call recording 9876500044.m4a", "file_timestamp": (t0 + timedelta(minutes=12, seconds=60)).isoformat()})
+    ck("recording: second recording (beep only) matched", j(r).get("call_id") == cid.get("104"), r.text)
     lead_id, tl = None, {}
     for _ in range(30):
         tl = j(await c.get("/app/leads", headers=h))
-        if tl.get("total", 0) >= 3:
+        if tl.get("total", 0) >= 4:
             lead_id = next((i["id"] for i in tl["items"] if "98765000" in str(i)), tl["items"][0]["id"])
             break
         await asyncio.sleep(2)
@@ -380,31 +364,50 @@ async def journey(c, sa_email, sa_pw, ids):
     ck("security: telecaller cannot open owner screens", r.status_code == 403, r.text)
 
     # ---------------- Diala AI (real Gemini)
-    st, call = None, {}
-    for _ in range(60):
-        call = j(await c.get(f"/org/calls/{cid.get('101')}", headers=ow))
-        st = call.get("ai_status") or (call.get("call") or {}).get("ai_status")
-        if st in ("done", "failed", "skipped_plan", "skipped_no_key", "skipped_cap", "not_eligible"):
-            break
-        await asyncio.sleep(5)
-    flat = {**call, **(call.get("call") or {})}
-    ck("AI: call analysed by Gemini", st == "done", f"ai_status={st} {flat.get('ai_error')}")
-    summ = flat.get("summary") or (flat.get("ai") or {}).get("summary")
-    ck("AI: summary written", bool(summ), str(flat)[:300])
-    if summ:
-        note("AI summary: " + str(summ)[:400])
-        note(f"AI sentiment={flat.get('sentiment')} score={flat.get('script_score')} hot={flat.get('hot_lead')}")
+    async def ai_of(call_id):
+        st, call = None, {}
+        for _ in range(60):
+            call = j(await c.get(f"/org/calls/{call_id}", headers=ow))
+            st = call.get("ai_status")
+            if st in ("done", "failed", "skipped_plan", "skipped_no_key", "skipped_cap", "not_eligible"):
+                break
+            await asyncio.sleep(5)
+        return st, call
+    st, call = await ai_of(cid.get("101"))
+    ai = call.get("ai") or {}
+    ck("AI: real call analysed by Gemini", st == "done", f"ai_status={st} {call.get('ai_error')}")
+    summ = str(call.get("summary") or ai.get("summary") or "")
+    note("AI summary: " + summ[:400])
+    note(f"AI sentiment={call.get('sentiment')} score={call.get('script_score')} hot={call.get('hot_lead')}")
+    ck("AI: conversation recognised", ai.get("conversation_present") is True, ai)
     r = await c.get(f"/org/calls/{cid.get('101')}/transcript", headers=ow)
-    ck("AI: transcript available on demand", r.status_code == 200 and "transcript" in r.text.lower(), r.text[:200])
+    turns = j(r).get("turns") or []
+    note("AI transcript first turns: " + " | ".join(f"{t.get('speaker')}: {t.get('text')}" for t in turns[:3])[:400])
+    ck("AI: transcript with both speakers", r.status_code == 200 and len(turns) >= 4
+       and {t.get("speaker") for t in turns} == {"Telecaller", "Customer"}, r.text[:300])
     r = await c.get(f"/app/calls/{cid.get('101')}/ai-suggestion", headers=h)
-    ck("AI: next-step suggestion for telecaller", r.status_code == 200, r.text[:200])
+    sug = j(r)
+    fs = sug.get("field_suggestions") or {}
+    facts = {"2 BHK": "2" in str(fs.get("bhk", "")), "Wakad": "wakad" in str(fs.get("location_pref", "")).lower(),
+             "budget ~75 lakh": 6500000 <= float(fs.get("budget_max") or 0) <= 8500000,
+             "site visit Saturday": bool(sug.get("site_visit_requested_at"))}
+    note(f"AI picked up: {facts}  raw={fs} visit={sug.get('site_visit_requested_at')}")
+    ck("AI: key facts captured correctly (BHK, area, budget, visit)", sum(facts.values()) >= 3, facts)
+    ck("AI: summary mentions the real details", any(w in summ.lower() for w in ("wakad", "2 bhk", "2bhk", "two bhk", "green acres")), summ)
+    st2, call2 = await ai_of(cid.get("104"))
+    ai2 = call2.get("ai") or {}
+    note("AI on beep-only recording: " + str(call2.get("summary") or ai2.get("summary"))[:300])
+    r = await c.get(f"/org/calls/{cid.get('104')}/transcript", headers=ow)
+    ck("AI: beep-only recording -> no invented conversation",
+       st2 == "done" and ai2.get("conversation_present") is False and not call2.get("hot_lead")
+       and not (j(r).get("turns") or []), f"{st2} {ai2} {r.text[:200]}")
 
     # ---------------- owner dashboard, reports, exports
     for p in ("home", "telecallers", "calls", "leads", "followups", "ai-insights", "wins", "attendance"):
         r = await c.get(f"/org/dashboard/{p}", headers=ow)
         ck(f"dashboard: {p}", r.status_code == 200, r.text[:200])
     r = await c.get("/org/calls", headers=ow)
-    ck("calls: owner sees both work calls", j(r).get("total") == 2, r.text[:200])
+    ck("calls: owner sees all 3 work calls", j(r).get("total") == 3, r.text[:200])
     r = await c.get(f"/org/calls/{cid.get('101')}/recording-url", headers=ow)
     ck("recording: owner can play", r.status_code == 200, r.text)
     r = await c.get(f"/org/customers/{lead_id}/timeline", headers=ow)
