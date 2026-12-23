@@ -77,6 +77,11 @@ async def config(ctx: Ctx = APP) -> dict:
         SupportedDeviceModel.manufacturer.ilike(dev.manufacturer or "")))).scalars().all()
     exact = next((m for m in models if m.model.lower() == (dev.model or "").lower()), None)
     m = exact or next((m for m in models if m.model == "*"), None)
+    from app.models_leads import LeadStatus, Project, Tag
+    projects = (await ctx.db.execute(select(Project).where(Project.active.is_(True)).order_by(Project.name))).scalars().all()
+    statuses = (await ctx.db.execute(select(LeadStatus).order_by(LeadStatus.order, LeadStatus.name))).scalars().all()
+    tags = (await ctx.db.execute(select(Tag).where(Tag.category.in_(("call_result", "lost_reason")))
+                                 .order_by(Tag.order, Tag.name))).scalars().all()
     return {
         "tenant": {"id": str(ctx.tenant_id), "name": ctx.tenant.name},
         "timezone": ctx.tz, "working_hours": ctx.tenant.working_hours,
@@ -94,6 +99,10 @@ async def config(ctx: Ctx = APP) -> dict:
         "whatsapp_enabled": get_settings().WHATSAPP_ENABLED,
         "heartbeat_seconds": 900, "sync_batch_max": ingestion.MAX_BATCH,
         "ai_suggestion_poll": {"interval_seconds": 5, "max_seconds": 120},
+        "projects": [{"id": str(p.id), "name": p.name, "location": p.location} for p in projects],
+        "lead_statuses": [{"name": x.name, "colour": x.colour, "is_closed": x.is_closed} for x in statuses],
+        "result_tags": [t.name for t in tags if t.category == "call_result"],
+        "lost_reasons": [t.name for t in tags if t.category == "lost_reason"],
         "diala_intro": "Hi, I'm Diala. I keep track of every call and follow-up your team handles, and tell you "
                        "what needs attention, every morning and every evening.",
     }
