@@ -390,9 +390,12 @@ async def journey(c, sa_email, sa_pw, ids):
     fs = sug.get("field_suggestions") or {}
     facts = {"2 BHK": "2" in str(fs.get("bhk", "")), "Wakad": "wakad" in str(fs.get("location_pref", "")).lower(),
              "budget ~75 lakh": 6500000 <= float(fs.get("budget_max") or 0) <= 8500000,
-             "site visit Saturday": bool(sug.get("site_visit_requested_at"))}
+             "site visit Saturday": bool(sug.get("site_visit_requested_at"))
+             and datetime.fromisoformat(sug["site_visit_requested_at"]).weekday() == 5
+             and datetime.fromisoformat(sug["site_visit_requested_at"]) > datetime.now(UTC)}
     note(f"AI picked up: {facts}  raw={fs} visit={sug.get('site_visit_requested_at')}")
     ck("AI: key facts captured correctly (BHK, area, budget, visit)", sum(facts.values()) >= 3, facts)
+    ck("AI: visit date is the coming Saturday (not a past date)", facts["site visit Saturday"], sug.get("site_visit_requested_at"))
     ck("AI: summary mentions the real details", any(w in summ.lower() for w in ("wakad", "2 bhk", "2bhk", "two bhk", "green acres")), summ)
     st2, call2 = await ai_of(cid.get("104"))
     ai2 = call2.get("ai") or {}
