@@ -56,6 +56,7 @@ class ScriptChecklist(BaseModel):
 
 
 class CallAnalysis(BaseModel):
+    conversation_present: bool = Field(True, description="false when no two-way conversation can be heard")
     transcript: list[Turn]
     summary: str = Field(description="2-4 lines in the tenant summary language")
     customer_intent: str
@@ -81,6 +82,13 @@ class CallAnalysis(BaseModel):
 INSTRUCTION = """You are Diala, an assistant that reviews Indian real-estate sales phone calls between a \
 telecaller and a customer. Speakers often mix Hindi and English in one sentence.
 Rules:
+- First decide conversation_present. It is true only if a telecaller and a customer can actually be heard \
+talking to each other. If the audio is silence, noise, a tone, ringing, music, an operator/IVR/voicemail \
+message or a greeting nobody answers, set conversation_present false, return an empty transcript, say in the \
+summary that no conversation could be heard (and what was heard, e.g. ringing or a switched-off message), \
+pick the matching suggested_result_tag, and set hot_lead false, script_score 0, every script_checklist item false.
+- Use only what is heard in the audio. The Context is metadata: never take a project name, price or any other \
+detail from it unless it is actually spoken in the call.
 - Transcribe exactly what is said. Hindi words in Devanagari or Roman exactly as spoken, English in Roman.
 - Label every turn "Telecaller" or "Customer". {speaker_rule}
 - Never invent facts. Keep numbers, money (lakh, crore), BHK, project names, dates and times exactly as spoken.
@@ -94,6 +102,11 @@ Rules:
 - Dates/times as ISO 8601 with +05:30 offset unless the call says otherwise; null when not discussed.
 - confidence 0-1 for the overall transcript quality; low_confidence true when below 0.7.
 Return only JSON matching the schema."""
+
+MIN_SPEECH_SECONDS = 2.0  # audio left after trimming silence; below this there is nothing to analyse
+NO_CONVERSATION = {"hinglish": "Recording mein koi baat-cheet sunai nahi di (khaali ya sirf silence).",
+                   "hi": "रिकॉर्डिंग में कोई बातचीत सुनाई नहीं दी (खाली या सिर्फ़ सन्नाटा)।",
+                   "en": "No conversation could be heard in this recording (empty or silent)."}
 
 RESULT_TAGS = ["Connected", "Not answered", "Busy", "Switched off", "Wrong number", "Callback requested",
                "Short call"]
@@ -114,6 +127,33 @@ def build_prompt(*, direction: str, channels: int, language: str, projects: list
     context = {"call_direction": direction, "duration_seconds": duration, "summary_language": language,
                "project_names_for_spelling": projects[:50], "channel_layout": "stereo" if channels >= 2 else "mono"}
     return instruction, "Context: " + json.dumps(context, ensure_ascii=False)
+
+
+def no_conversation_guard(a: CallAnalysis) -> CallAnalysis:
+    """When no conversation was heard, nothing about the customer may be kept, even if the
+    model filled other fields in."""
+    if a.conversation_present:
+        return a
+    return a.model_copy(update={
+        "transcript": [], "hot_lead": False, "script_score": 0, "temperature_suggested": "cold",
+        "sentiment": "neutral", "objections": [], "budget_mentioned": None, "bhk_mentioned": None,
+        "location_mentioned": None, "site_visit_requested_at": None, "suggested_followup_at": None,
+        "recording_consent_line_said": False, "low_confidence": False, "unclear_segments": [],
+        "script_checklist": ScriptChecklist(project_mentioned=False, price_discussed=False,
+                                            site_visit_asked=False, next_step_agreed=False),
+        "suggested_result_tag": a.suggested_result_tag if a.suggested_result_tag in RESULT_TAGS
+        and a.suggested_result_tag not in ("Connected", "Callback requested") else "Not answered"})
+
+
+def silent_analysis(language: str) -> CallAnalysis:
+    return CallAnalysis(conversation_present=False, transcript=[],
+                        summary=NO_CONVERSATION.get(language, NO_CONVERSATION["en"]),
+                        customer_intent="-", sentiment="neutral", temperature_suggested="cold", objections=[],
+                        next_step="-", suggested_result_tag="Not answered",
+                        script_checklist=ScriptChecklist(project_mentioned=False, price_discussed=False,
+                                                         site_visit_asked=False, next_step_agreed=False),
+                        script_score=0, hot_lead=False, recording_consent_line_said=False, confidence=1.0,
+                        low_confidence=False, unclear_segments=[])
 
 
 def parse_result(text: str) -> CallAnalysis:
@@ -154,11 +194,12 @@ def suggestion_from(a: CallAnalysis) -> dict[str, Any]:
         fields["location_pref"] = a.location_mentioned
     return {"summary": a.summary, "customer_intent": a.customer_intent, "sentiment": a.sentiment,
             "suggested_result_tag": a.suggested_result_tag if a.suggested_result_tag in RESULT_TAGS else None,
-            "status": status, "temperature": a.temperature_suggested,
+            "status": status, "temperature": a.temperature_suggested if a.conversation_present else None,
             "next_followup_at": _iso(a.site_visit_requested_at) or _iso(a.suggested_followup_at),
             "site_visit_requested_at": _iso(a.site_visit_requested_at), "next_step": a.next_step,
             "objections": a.objections, "field_suggestions": fields, "hot_lead": a.hot_lead,
-            "low_confidence": a.low_confidence, "generated_by": "Diala AI"}
+            "low_confidence": a.low_confidence, "conversation_present": a.conversation_present,
+            "generated_by": "Diala AI"}
 
 
 async def _mark(tenant_id: uuid.UUID, call_id: uuid.UUID, status: AIStatus, error: str | None = None) -> None:
@@ -169,6 +210,10 @@ async def _mark(tenant_id: uuid.UUID, call_id: uuid.UUID, status: AIStatus, erro
             c.ai_error = error
             if status == AIStatus.failed and c.transcript_status == TranscriptStatus.requested:
                 c.transcript_status = TranscriptStatus.failed
+
+
+class _Silent(Exception):
+    """Recording is silent after trimming: skip the model."""
 
 
 async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool = False,
@@ -204,6 +249,11 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
     try:
         await s3_storage.download_to("recordings", key, src)
         prepared = await prepare(src)
+        if prepared.seconds < MIN_SPEECH_SECONDS:
+            # nothing but silence: do not spend a Gemini call (and give it nothing to imagine)
+            analysis = silent_analysis(language)
+            result = gemini_client.GeminiResult(text="", model="silence-check")
+            raise _Silent()
         instruction, prompt = build_prompt(direction=direction, channels=prepared.channels, language=language,
                                            projects=projects, duration=duration, consent_line=consent_line)
         analysis, result, attempts = None, None, 0
@@ -221,6 +271,8 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
         if analysis is None:
             await _mark(tenant_id, call_id, AIStatus.failed, last_err)
             return {"failed": last_err}
+    except _Silent:
+        pass
     except gemini_client.GeminiUnavailable:
         await _mark(tenant_id, call_id, AIStatus.skipped_no_key)
         return {"skipped": "no_key"}
@@ -233,7 +285,8 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
         import shutil
         shutil.rmtree(tmpdir, ignore_errors=True)
 
-    assert result is not None
+    assert result is not None and analysis is not None
+    analysis = no_conversation_guard(analysis)
     suggestion = suggestion_from(analysis)
     async with tenant_session(tenant_id) as db:
         call = await db.get(Call, call_id)
@@ -248,14 +301,15 @@ async def analyse_call(tenant_id: uuid.UUID, call_id: uuid.UUID, *, deep: bool =
         call.summary = {"summary": analysis.summary, "customer_intent": analysis.customer_intent,
                         "script_checklist": analysis.script_checklist.model_dump(),
                         "confidence": analysis.confidence, "unclear_segments": analysis.unclear_segments,
+                        "conversation_present": analysis.conversation_present,
                         "model_purpose": purpose, "generated_by": "Diala AI"}
         call.sentiment = analysis.sentiment
-        call.temperature_suggested = analysis.temperature_suggested
+        call.temperature_suggested = analysis.temperature_suggested if analysis.conversation_present else None
         call.objections = analysis.objections
         call.next_step = analysis.next_step
         call.script_score = analysis.script_score
         call.hot_lead = analysis.hot_lead
-        call.low_confidence = analysis.low_confidence or analysis.confidence < 0.7
+        call.low_confidence = analysis.conversation_present and (analysis.low_confidence or analysis.confidence < 0.7)
         call.consent_line_said = analysis.recording_consent_line_said
         call.ai_suggestion = suggestion
         call.transcript_status = TranscriptStatus.available
