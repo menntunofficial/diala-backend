@@ -191,3 +191,21 @@ async def test_gemini_prices_updated():
     assert rows["gemini-3.1-flash-lite"] == (0.25, 0.50, 1.50)
     assert rows["gemini-3.6-flash"] == (1.50, 1.50, 7.50)
 
+
+
+async def test_app_config_lists_projects_statuses_and_tags(client, org):
+    from tests.conftest import app_ready, login
+    oh = (await login(client, org["owner"]))["headers"]
+    r = await client.post("/api/v1/org/settings/projects", headers=oh, json={"name": "Green Acres"})
+    assert r.status_code in (200, 201), r.text
+    pid = r.json()["id"]
+    await client.put(f"/api/v1/org/settings/projects/{pid}", headers=oh, json={"name": "Green Acres", "location": "Wakad"})
+    th = (await app_ready(client, org["t1"]))["headers"]
+    r = await client.get("/api/v1/app/config", headers=th)
+    assert r.status_code == 200, r.text
+    c = r.json()
+    assert any(p["name"] == "Green Acres" and p["location"] == "Wakad" for p in c["projects"])
+    names = [s["name"] for s in c["lead_statuses"]]
+    assert "New" in names and "Lost" in names and all("colour" in s for s in c["lead_statuses"])
+    assert "Connected" in c["result_tags"] and "Not answered" in c["result_tags"]
+    assert "Budget" in c["lost_reasons"]

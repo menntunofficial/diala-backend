@@ -15,7 +15,8 @@ that create things, `Content-Type: application/json`.
 4. `GET /app/config` → working hours, timezone, work SIM (number + subscription id), thresholds, language,
    recording folders/filename patterns for this phone model, `whatsapp_enabled` (**false: hide every WhatsApp
    screen**), heartbeat interval (900 s), sync batch max (500), AI poll settings, Diala intro text
-   (show once on first launch).
+   (show once on first launch), and the client's lists for forms: `projects` ({id, name, location}),
+   `lead_statuses` ({name, colour, is_closed}), `result_tags`, `lost_reasons`.
 5. Setup check: verify permissions (call log, phone state, storage/media, contacts optional), dialer
    auto-recording on, battery optimisation off, autostart, work SIM detected (send its
    `subscription_id` / slot), a test recording found → `POST /app/setup-check`. Tracking starts only when
