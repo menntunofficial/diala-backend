@@ -386,7 +386,7 @@ async def journey(c, sa_email, sa_pw, ids):
     ck("AI: transcript with both speakers", r.status_code == 200 and len(turns) >= 4
        and {t.get("speaker") for t in turns} == {"Telecaller", "Customer"}, r.text[:300])
     r = await c.get(f"/app/calls/{cid.get('101')}/ai-suggestion", headers=h)
-    sug = j(r)
+    sug = j(r).get("suggestion") or j(r)
     fs = sug.get("field_suggestions") or {}
     facts = {"2 BHK": "2" in str(fs.get("bhk", "")), "Wakad": "wakad" in str(fs.get("location_pref", "")).lower(),
              "budget ~75 lakh": 6500000 <= float(fs.get("budget_max") or 0) <= 8500000,
